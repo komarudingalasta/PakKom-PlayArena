@@ -31,3 +31,8 @@ export function nextLegacyRound(data, uid, expected, round) {
   return {...data,feedback:null,round,rounds:{...data.rounds,["r"+round.number]:round},
     buzzer:{open:false,winnerTeamId:null,countdown:0,question:0},blocked:null};
 }
+
+export function finishLegacyGame(data, uid, timestamp) {
+  if (!data || !uid || data.hostUid!==uid || data.status==="finished" || timestamp==null) return;
+  return {...data,status:"finished",finishedAt:timestamp,buzzer:{...data.buzzer,countdown:0,open:false,winnerTeamId:null,winnerUid:null,wonAt:null,winnerElapsed:null}};
+}
