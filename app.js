@@ -77,14 +77,14 @@ function teams(){return Object.entries(roomData?.teams||{}).map(([id,t])=>({...t
 function rounds(){return Object.entries(roomData?.rounds||{}).map(([id,r])=>({id,...r})).sort((a,b)=>a.number-b.number)}
 function winner(){return teams().find(t=>t.id===roomData?.buzzer?.winnerTeamId)}
 function myTeam(){return teams().find(t=>t.id===teamId)}
-function storeSession(){if(room&&teamId)localStorage.setItem("pq_team",JSON.stringify({room,teamId,teamName}));}
-function storeHostSession(){if(room)localStorage.setItem("pq_host",JSON.stringify({room}));}
-function clearSession(){localStorage.removeItem("pq_team")}
-function clearHostSession(){localStorage.removeItem("pq_host")}
+function storeSession(){if(room&&teamId)try{localStorage.setItem("pq_team",JSON.stringify({room,teamId,teamName}));}catch{console.warn("Sesi peserta tidak dapat disimpan.");}}
+function storeHostSession(){if(room)try{localStorage.setItem("pq_host",JSON.stringify({room}));}catch{console.warn("Sesi host tidak dapat disimpan.");}}
+function clearSession(){try{localStorage.removeItem("pq_team")}catch{}}
+function clearHostSession(){try{localStorage.removeItem("pq_host")}catch{}}
 function exitToHome(kind){if(kind==="host")closeProjectors();disconnectRoom();if(kind==="host")clearHostSession();else clearSession();role=null;room=null;teamId=null;teamName="";roomData=null;history.replaceState({},"",location.pathname);home()}
 async function init(){
  if(!configured){net("● PERLU FIREBASE");home();toast("Isi firebase-config.js terlebih dahulu.");return}
- try{fb=isDisplay?initializeApp(firebaseConfig,"projector"):initializeApp(firebaseConfig);auth=getAuth(fb);db=getDatabase(fb);net("● AUTENTIKASI...");await setPersistence(auth,isDisplay?inMemoryPersistence:browserLocalPersistence);await signInAnonymously(auth);onAuthStateChanged(auth,u=>{user=u;if(u){net("● ONLINE");route()}})}catch(e){console.error(e);net("● ERROR");home();toast("Firebase belum tersambung: "+e.message)}
+ try{fb=isDisplay?initializeApp(firebaseConfig,"projector"):initializeApp(firebaseConfig);auth=getAuth(fb);db=getDatabase(fb);net("● AUTENTIKASI...");await setPersistence(auth,isDisplay?inMemoryPersistence:browserLocalPersistence);await signInAnonymously(auth);onValue(ref(db,".info/connected"),snap=>net(snap.val()===true?"● ONLINE":"● MENGHUBUNGKAN..."));onAuthStateChanged(auth,u=>{user=u;if(u){route()}})}catch(e){console.error(e);net("● ERROR");home();toast("Firebase belum tersambung: "+e.message)}
 }
 async function watchRoom(){
   disconnectRoom();
