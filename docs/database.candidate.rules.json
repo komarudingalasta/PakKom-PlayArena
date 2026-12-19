@@ -1,0 +1,102 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "auth != null && $code.matches(/^[A-Z0-9]{6}$/)",
+        ".write": "auth != null && $code.matches(/^[A-Z0-9]{6}$/) && newData.child('hostUid').val() === auth.uid && (!data.exists() || data.child('hostUid').val() === auth.uid)",
+        "teams": {
+          "$id": {
+            ".write": "auth != null && auth.uid === $id && !data.exists() && newData.exists() && data.parent().parent().child('locked').val() === false && data.parent().parent().child('status').val() !== 'finished' && newData.child('ownerUid').val() === auth.uid && newData.child('score').val() === 0 && newData.child('stats/buzzes').val() === 0 && newData.child('stats/correct').val() === 0 && newData.child('stats/wrong').val() === 0",
+            ".validate": "newData.hasChildren(['ownerUid','name','score','stats'])",
+            "ownerUid": {
+              ".validate": "newData.isString()"
+            },
+            "name": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30"
+            },
+            "avatar": {
+              ".validate": "newData.isString() && newData.val().length <= 64"
+            },
+            "color": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-z]+$/) && newData.val().length <= 15"
+            },
+            "online": {
+              ".validate": "newData.isBoolean()"
+            },
+            "soundId": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 30"
+            },
+            "score": {
+              ".validate": "newData.isNumber()"
+            },
+            "joinedAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "stats": {
+              "buzzes": {
+                ".validate": "newData.isNumber() && newData.val() >= 0",
+                ".write": "auth != null && auth.uid === $id && root.child('rooms').child($code).child('buzzer/winnerTeamId').val() === $id && newData.val() === data.val() + 1"
+              },
+              "correct": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "wrong": {
+                ".validate": "newData.isNumber() && newData.val() >= 0"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "buzzer": {
+          ".write": "auth != null && data.parent().child('status').val() !== 'finished' && data.parent().child('teams').child(auth.uid).child('ownerUid').val() === auth.uid && data.child('open').val() === true && !data.child('winnerTeamId').exists() && !data.child('blocked').child(auth.uid).exists() && newData.child('winnerTeamId').val() === auth.uid && newData.child('winnerUid').val() === auth.uid && newData.child('open').val() === false && newData.child('wonAt').isNumber() && newData.child('winnerElapsed').isNumber() && newData.child('winnerElapsed').val() >= 0 && newData.child('question').val() === data.child('question').val() && newData.child('openedAt').val() === data.child('openedAt').val() && newData.child('countdown').val() === data.child('countdown').val() && newData.child('blocked').exists() === data.child('blocked').exists() && newData.child('cancelledQuestion').val() === data.child('cancelledQuestion').val() && newData.child('startedAt').val() === data.child('startedAt').val()",
+          "question": {
+            ".validate": true
+          },
+          "openedAt": {
+            ".validate": true
+          },
+          "countdown": {
+            ".validate": true
+          },
+          "blocked": {
+            ".validate": "newData.hasChildren()",
+            "$uid": {
+              ".validate": "newData.val() === true && (data.exists() || newData.parent().parent().parent().child('hostUid').val() === auth.uid)"
+            }
+          },
+          "cancelledQuestion": {
+            ".validate": true
+          },
+          "startedAt": {
+            ".validate": true
+          },
+          "winnerTeamId": {
+            ".validate": true
+          },
+          "winnerUid": {
+            ".validate": true
+          },
+          "open": {
+            ".validate": true
+          },
+          "wonAt": {
+            ".validate": true
+          },
+          "winnerElapsed": {
+            ".validate": true
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    }
+  }
+}
