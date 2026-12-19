@@ -19,6 +19,8 @@ export function openProjector(db, room) {
   if (!popup) return false;
 
   let granted, stopped = false, generation = 0;
+  let queue = Promise.resolve();
+  const openedAt = Date.now();
   const viewer = uid => ref(db, "viewers/" + room + "/" + uid);
   const revoke = uid => set(viewer(uid), null).catch(() => console.warn("Gagal mencabut akses proyektor."));
   function close() {
@@ -41,17 +43,19 @@ export function openProjector(db, room) {
 
   // A reload creates a new anonymous identity. Retain the opener to authenticate
   // that window again, but never pass the host's credentials to the display.
-  async function receive(event) {
+  function receive(event) {
     const msg = event.data;
     if (event.origin !== origin || event.source !== popup || !matchesPopup() ||
         msg?.type !== request || msg.room !== room || !validUid(msg.uid)) return;
     const uid = msg.uid;
     const attempt = ++generation;
+    queue = queue.then(async () => {
+    if (attempt !== generation || !matchesPopup()) return;
     let ok = false;
     try {
       await set(viewer(uid), true);
       if (!matchesPopup() || attempt !== generation) {
-        if (uid !== granted) await revoke(uid);
+        if (stopped || uid !== granted) await revoke(uid);
         return;
       }
       if (granted && granted !== uid) revoke(granted);
@@ -61,8 +65,9 @@ export function openProjector(db, room) {
       // A denied write must never start a display listener.
     }
     if (attempt === generation && matchesPopup()) popup.postMessage({type:response, room, uid, ok}, origin);
+    }).catch(() => console.warn("Gagal memproses akses proyektor."));
   }
-  const timer = setInterval(() => { if (!matchesPopup()) close(); }, 2000);
+  const timer = setInterval(() => { if (popup.closed || (Date.now() - openedAt > 15000 && !matchesPopup())) close(); }, 2000);
   displays.add(close);
   addEventListener("message", receive);
   return true;
