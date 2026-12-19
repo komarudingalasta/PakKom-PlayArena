@@ -20,9 +20,7 @@ export function addTeam(data, team) {
   return {...data, teams: {...data.teams, [team.ownerUid]: team}};
 }
 
-export function secondsLeft(start, now) {
-  return Math.max(0, Math.min(3, Math.ceil((start + 3000 - now) / 1000)));
-}
+export {secondsLeft} from "./timer.js";
 
 export function openBell(b, start, timestamp) {
   if (b?.countdown && b.startedAt === start && !b.open && !b.winnerTeamId)
