@@ -26,12 +26,9 @@ def fit(page):
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), page.url
 
 
-def exercise(browser, indexed=False):
+def exercise(browser):
     context = browser.new_context(service_workers='block')
     context.route('**/*', offline)
-    if indexed:
-        context.route('**/src/core/config.js', lambda r: r.fulfill(
-            content_type='application/javascript', body='export const indexedJoin = true;'))
     errors = []
     context.on('weberror', lambda error: errors.append(str(error.error)))
     context.set_default_timeout(6000)
@@ -80,16 +77,25 @@ def exercise(browser, indexed=False):
     player.reload()
     expect(player.locator('.score')).to_have_text('0 poin')
     fit(player)
-    display = context.new_page()
-    display.goto(URL + '?display=' + code)
+    with host.expect_popup() as popup:
+        host.click('#display')
+    display = popup.value
     expect(display.locator('.projector-ready')).to_be_visible()
+    first_uid = display.evaluate("window.authUid")
+    assert first_uid != host.evaluate("window.authUid")
+    display.reload()
+    expect(display.locator('.projector-ready')).to_be_visible()
+    second_uid = display.evaluate("window.authUid")
+    assert second_uid != first_uid
+    host.evaluate("""code => window.postMessage(
+      {type:"quizbuzz:display-request", room:code, uid:"other"}, location.origin)""", code)
+    assert host.evaluate("code => JSON.parse(localStorage.fixture).viewers[code]", code) == {second_uid: True}
     assert not display.locator('#app button').count()
     host.click('#startbuzz')
     expect(display.locator('.projector-count')).to_be_visible()
-    if indexed:
-        host.evaluate("localStorage.removeItem('pq_team')")
-        host.evaluate("code => localStorage.setItem('pq_host', JSON.stringify({room: code}))", code)
-        host.reload()
+    host.evaluate("localStorage.removeItem('pq_team')")
+    host.evaluate("code => localStorage.setItem('pq_host', JSON.stringify({room: code}))", code)
+    host.reload()
     player.click('#buzz')
     expect(display.locator('.projector-winner h1')).to_have_text('Elang')
     host.click('#correct')
@@ -117,6 +123,5 @@ if __name__ == '__main__':
     with sync_playwright() as runtime:
         browser = runtime.chromium.launch(executable_path=which('chromium'))
         exercise(browser)
-        exercise(browser, indexed=True)
         browser.close()
         print('PASS Chromium offline • home, room, lock, join, recovery, projector, buzzer, score, undo, podium, cleanup')

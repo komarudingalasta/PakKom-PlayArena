@@ -1,10 +1,15 @@
 // Same-origin tabs share the fixture. No transport, rules, latency or retries.
-const user = {uid: sessionStorage.uid ||= crypto.randomUUID()};
-export const initializeApp = () => ({}), getAuth = () => ({currentUser:user});
-export const browserLocalPersistence = {}, setPersistence = async () => {};
-export const signInAnonymously = async () => ({user});
+export const initializeApp = (_, name) => ({name});
+export const getAuth = app => ({app});
+export const browserLocalPersistence = {}, inMemoryPersistence = {};
+export async function setPersistence(auth, persistence) {
+  const isolated = auth.app.name && persistence === inMemoryPersistence;
+  auth.currentUser = {uid: isolated ? crypto.randomUUID() : (sessionStorage.uid ||= crypto.randomUUID())};
+  window.authUid = auth.currentUser.uid;
+}
+export const signInAnonymously = async auth => ({user:auth.currentUser});
 export function onAuthStateChanged(auth, callback) {
-  queueMicrotask(() => callback(user));
+  queueMicrotask(() => callback(auth.currentUser));
   return () => {};
 }
 export const getDatabase = () => ({}), ref = (_, path) => path;

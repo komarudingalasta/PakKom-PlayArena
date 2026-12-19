@@ -2,7 +2,7 @@ import {gzipSync} from 'node:zlib';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const size = files => files.reduce((sum,file)=>sum+gzipSync(readFileSync(file),{level:9}).length,0);
-const core=size(['index.html','app.js','firebase-config.js',...['audio','config','registry','room'].map(id=>'src/core/'+id+'.js')]);
+const core=size(['index.html','app.js','firebase-config.js',...['audio','projector','registry','room'].map(id=>'src/core/'+id+'.js')]);
 const css=size(['style.css']);
 const game=size(['src/games/competition/buzzer.js']);
 console.log({core,css,game,initial:core+css,total:core+css+game});

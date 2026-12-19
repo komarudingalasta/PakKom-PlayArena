@@ -7,7 +7,7 @@ const attempt = {uid: "player", teamId: "a", question: 1, openedAt: 50, now: 100
 const room = {
   hostUid: "host", status: "lobby", buzzer: claim(open, attempt),
   round: {number: 1, correct: 10, wrong: 5, mode: "classic"},
-  teams: {a: {name: "Alpha", score: 5, stats: {buzzes: 1}}}
+  teams: {a: {name: "Alpha", score: 5, stats: {buzzes: 0}}}
 };
 const action = {uid: "host", teamId: "a", question: 1, wonAt: 100,
   historyKey: "event", ok: true, now: 300};
@@ -54,8 +54,8 @@ test("judge and undo update score, stats and history exactly once", () => {
 
 test("rebuzz excludes the previous wrong team", () => {
   const next = judgeRoom(room, {...action, ok: false, rebuzz: true});
-  assert.equal(claim(next.buzzer, attempt), undefined);
-  assert.equal(claim(next.buzzer, {...attempt, teamId: "b", uid: "p2"}).winnerTeamId, "b");
+  assert.equal(claim({...next.buzzer,blocked:next.blocked}, {...attempt,openedAt:300}), undefined);
+  assert.equal(claim(next.buzzer, {...attempt, openedAt:300, teamId: "b", uid: "p2"}).winnerTeamId, "b");
 });
 
 test("unauthorized, late and stale decisions abort", () => {

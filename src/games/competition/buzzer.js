@@ -28,7 +28,7 @@ export function judgeRoom(data, {uid, teamId, question, wonAt, historyKey, ok, r
   const after = before + points;
   if (!Number.isFinite(after)) return;
   const stat = ok ? "correct" : "wrong";
-  const stats = {...team.stats, [stat]: (team.stats?.[stat] ?? 0) + 1};
+  const stats = {...team.stats, buzzes:(team.stats?.buzzes ?? 0)+1, [stat]: (team.stats?.[stat] ?? 0) + 1};
   const result = {teamId, teamName: team.name, ok, points, at: now};
   const entry = {...result, type: "judge", before, after, round: round.number, question};
   return {
@@ -37,10 +37,11 @@ export function judgeRoom(data, {uid, teamId, question, wonAt, historyKey, ok, r
     history: {...data.history, [historyKey]: entry},
     lastAction: {historyKey, teamId, before, after, at: now},
     feedback: {...result, avatar: team.avatar || "🦁"},
+    blocked: rebuzz && !ok ? {...data.blocked, [teamId]:true} : null,
     buzzer: {
       ...buzzer, winnerTeamId: null, winnerUid: null, wonAt: null, winnerElapsed: null,
       countdown: 0, open: rebuzz,
-      blocked: rebuzz && !ok ? {...buzzer.blocked, [teamId]: true} : null
+      openedAt: rebuzz ? now : buzzer.openedAt
     }
   };
 }
