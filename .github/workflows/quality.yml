@@ -1,0 +1,106 @@
+name: QuizBuzz Quality Gate
+on:
+  push:
+    branches: ['v5.9-modular-foundation']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Syntax
+        run: |
+          node --check app.js
+          find src -name '*.js' -exec node --check {} \;
+      - name: Rules consistency
+        run: node firebase/build-rules.mjs --check
+      - name: Unit tests
+        run: node --test tests/*.test.mjs
+      - name: Asset budget
+        run: node tests/budget.mjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Offline browser regression
+        run: python tests/browser.py
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Isolated Auth and Database security tests
+        shell: bash
+        run: |
+          repo="$PWD"
+          tmp=$(mktemp -d)
+          cp database.rules.json "$tmp/"
+          cd "$tmp"
+          echo '{"database":{"rules":"database.rules.json"},"emulators":{"auth":{"host":"127.0.0.1","port":9909},"database":{"host":"127.0.0.1","port":9913},"ui":{"enabled":false}}}' > firebase.json
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-pq --only auth,database "node \"$repo/tests/auth.emulator.mjs\""
+      - name: Isolated adversarial database rules tests
+        shell: bash
+        run: |
+          repo="$PWD"
+          tmp=$(mktemp -d)
+          cp database.rules.json "$tmp/"
+          cd "$tmp"
+          echo '{"database":{"rules":"database.rules.json"},"emulators":{"database":{"host":"127.0.0.1","port":9911},"ui":{"enabled":false}}}' > firebase.json
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-pq --only database "node \"$repo/tests/rules.emulator.mjs\""
+      - name: Isolated Storage denial tests
+        shell: bash
+        run: |
+          repo="$PWD"
+          tmp=$(mktemp -d)
+          cp storage.rules "$tmp/"
+          cd "$tmp"
+          echo '{"storage":{"rules":"storage.rules"},"emulators":{"storage":{"host":"127.0.0.1","port":19732},"ui":{"enabled":false}}}' > firebase.json
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-pq --only storage "node \"$repo/tests/storage.emulator.mjs\""
+
+  live-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Real Database SDK browser regression
+        shell: bash
+        run: |
+          repo="$PWD"
+          tmp=$(mktemp -d)
+          cp database.rules.json "$tmp/"
+          cd "$tmp"
+          echo '{"database":{"rules":"database.rules.json"},"emulators":{"database":{"host":"127.0.0.1","port":9912},"ui":{"enabled":false}}}' > firebase.json
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-pq --only database "python \"$repo/tests/live-browser.py\""

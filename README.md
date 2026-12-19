@@ -1,4 +1,10 @@
-# PAKKOM-QUIZBUZZ V5.4 – Competition Audio
+# PakKom QuizBuzz V5.9 — branch pengembangan
+
+Lihat [konfigurasi dan pengujian Firebase](FIREBASE_SETUP.md) sebelum menjalankan aplikasi. Konfigurasi web menunjuk layanan yang sudah ada. Gunakan emulator untuk pengembangan. Rules baru membutuhkan klien V5.9 dan room baru. Belum ada persetujuan rilis.
+
+[Spesifikasi](MASTER_SPEC.md) · [Status](DEVELOPMENT_STATUS.md) · [Roadmap](ROADMAP.md)
+
+## V5.4 – Competition Audio
 
 Basis: V5.3.1 Mobile & Room Fix.
 

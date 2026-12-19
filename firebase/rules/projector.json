@@ -1,0 +1,10 @@
+{
+  "viewers": {
+    "$code": {
+      "$uid": {
+        ".read": "auth != null && root.child('rooms').child($code).child('hostUid').val() === auth.uid || (auth != null && auth.uid === $uid)",
+        ".write": "auth != null && root.child('rooms').child($code).child('hostUid').val() === auth.uid && $uid !== auth.uid && (!newData.exists() || (newData.val() === true && !root.child('rooms').child($code).child('teams').child($uid).exists()))"
+      }
+    }
+  }
+}

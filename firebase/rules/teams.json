@@ -1,0 +1,74 @@
+{
+  "teams": {
+    "$id": {
+      ".write": "auth != null && auth.uid === $id && !data.exists() && newData.exists() && data.parent().parent().child('locked').val() === false && data.parent().parent().child('status').val() !== 'finished' && newData.child('ownerUid').val() === auth.uid && newData.child('score').val() === 0 && newData.child('stats/buzzes').val() === 0 && newData.child('stats/correct').val() === 0 && newData.child('stats/wrong').val() === 0 && root.child('rooms').child($code).child('indexedJoin').val() === true && root.child('rooms').child($code).child('hostUid').val() !== auth.uid && !root.child('rooms').child($code).child('expelled').child(auth.uid).exists() && !(root.child('viewers').child($code).child(auth.uid).val() === true) && !data.parent().parent().child('slots').child(newData.child('slot').val()+'').exists()",
+      ".validate": "newData.hasChildren(['ownerUid','name','score','stats']) && newData.parent().parent().child('slots').child(newData.child('slot').val()+'').val() === true && newData.parent().parent().child('names').child(newData.child('nameKey').val()).val() === $id && newData.child('ownerUid').val() === $id && newData.parent().parent().child('hostUid').val() !== $id && !root.child('viewers').child($code).child($id).exists()",
+      "ownerUid": {
+        ".validate": "newData.isString()"
+      },
+      "name": {
+        ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30 && newData.val().matches(/^[^ ](.*[^ ])?$/)"
+      },
+      "avatar": {
+        ".validate": "newData.isString() && newData.val().length <= 64"
+      },
+      "color": {
+        ".validate": "newData.isString() && newData.val().matches(/^[a-z]+$/) && newData.val().length <= 15"
+      },
+      "online": {
+        ".validate": "newData.isBoolean()",
+        ".write": "auth != null && auth.uid === $id && data.exists() && newData.isBoolean()"
+      },
+      "soundId": {
+        ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 30"
+      },
+      "score": {
+        ".validate": "newData.isNumber()"
+      },
+      "joinedAt": {
+        ".validate": "newData.isNumber()"
+      },
+      "stats": {
+        "buzzes": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "correct": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "wrong": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
+      "$other": {
+        ".validate": false
+      },
+      "slot": {
+        ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < newData.parent().parent().parent().child('maxTeams').val() && newData.val() % 1 === 0"
+      },
+      "nameKey": {
+        ".validate": "newData.isString() && newData.val() === newData.parent().child('name').val().toLowerCase().replace('.','_').replace('#','_').replace('$','_').replace('[','_').replace(']','_').replace('/','_')"
+      },
+      "leftAt": {
+        ".write": "auth != null && auth.uid === $id && data.parent().exists() && newData.isNumber()",
+        ".validate": "newData.isNumber()"
+      },
+      ".read": "auth != null && auth.uid === $id && data.parent().parent().child('indexedJoin').val() === true"
+    }
+  },
+  "slots": {
+    "$key": {
+      ".write": "auth != null && !data.exists() && newData.val() === true && newData.parent().parent().child('teams').child(auth.uid).child('slot').val()+'' === $key && newData.parent().parent().child('teams').child(auth.uid).child('slot').isNumber()",
+      ".validate": "newData.val() === true && $key.matches(/^[0-9]{1,2}$/)"
+    },
+    ".read": "auth != null && $code.matches(/^[A-Z0-9]{6}$/) && data.parent().child('indexedJoin').val() === true"
+  },
+  "names": {
+    "$key": {
+      ".write": "auth != null && !data.exists() && newData.val() === auth.uid",
+      ".validate": "newData.parent().parent().child('teams').child(newData.val()).exists() && newData.parent().parent().child('teams').child(newData.val()).child('nameKey').val()+'' === $key"
+    }
+  }
+}
