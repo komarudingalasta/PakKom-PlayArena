@@ -1,3 +1,4 @@
+import {advanceLifecycle} from '../src/core/lifecycle.js';
 import {remainingSeconds} from '../src/core/timer.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -58,4 +59,18 @@ test('shared timer handles custom durations, reconnect and invalid inputs', () =
   assert.equal(remainingSeconds(1000,5000,0),5);
   assert.equal(remainingSeconds(0,-1,0),0);
   assert.equal(remainingSeconds(0,5000,NaN),0);
+});
+
+test('lifecycle permits only host, current revision and legal transitions', () => {
+  let state = {phase:'lobby',round:1,revision:0};
+  assert.equal(advanceLifecycle(state,{uid:'player',revision:0,type:'ready'},'host'),undefined);
+  assert.equal(advanceLifecycle(state,{uid:'host',revision:0,type:'start'},'host'),undefined);
+  for (const [type,phase] of [['ready','ready'],['start','playing'],['evaluate','evaluation'],['publish','leaderboard'],['next','ready'],['finish','finished']]) {
+    const action = {uid:'host',revision:state.revision,type};
+    state = advanceLifecycle(state,action,'host');
+    assert.equal(state.phase,phase);
+    assert.equal(advanceLifecycle(state,action,'host'),undefined);
+  }
+  assert.equal(state.round,2);
+  assert.equal(advanceLifecycle(state,{uid:'host',revision:state.revision,type:'start'},'host'),undefined);
 });
