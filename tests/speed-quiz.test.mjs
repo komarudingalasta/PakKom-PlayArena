@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createState,transition,publicState} from '../src/games/competition/speed-quiz.js';
+test('timed answers are private, single and deadline bounded',()=>{
+ let s=createState({teams:['a','b'],duration:10});
+ const host={uid:'h',hostUid:'h',now:1000};
+ s=transition(s,{type:'open',turn:1},host);
+ const answer={type:'answer',turn:1,answer:'42'};
+ const a={uid:'a',hostUid:'h',now:2000};
+ s=transition(s,answer,a);
+ assert.equal(transition(s,answer,a),undefined);
+ assert.equal(transition(s,answer,{...a,uid:'b',now:11000}),undefined);
+ assert.equal(transition(s,answer,{...a,uid:'outsider'}),undefined);
+ assert.deepEqual(publicState(s),{turn:1,phase:'open',until:11000,answered:1});
+ s=transition(s,{type:'close',turn:1},host);
+ s=transition(s,{type:'next',turn:1},host);
+ assert.equal(s.turn,2);
+ assert.deepEqual(s.answers,{});
+ assert.equal(transition(s,answer,a),undefined);
+});
