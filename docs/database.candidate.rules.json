@@ -9,7 +9,7 @@
         "teams": {
           "$id": {
             ".write": "auth != null && auth.uid === $id && !data.exists() && newData.exists() && data.parent().parent().child('locked').val() === false && data.parent().parent().child('status').val() !== 'finished' && newData.child('ownerUid').val() === auth.uid && newData.child('score').val() === 0 && newData.child('stats/buzzes').val() === 0 && newData.child('stats/correct').val() === 0 && newData.child('stats/wrong').val() === 0",
-            ".validate": "newData.hasChildren(['ownerUid','name','score','stats'])",
+            ".validate": "newData.hasChildren(['ownerUid','name','score','stats']) && newData.parent().parent().child('slots').child(newData.child('slot').val()+'').val() === $id && newData.parent().parent().child('names').child(newData.child('nameKey').val()).val() === $id",
             "ownerUid": {
               ".validate": "newData.isString()"
             },
@@ -23,7 +23,8 @@
               ".validate": "newData.isString() && newData.val().matches(/^[a-z]+$/) && newData.val().length <= 15"
             },
             "online": {
-              ".validate": "newData.isBoolean()"
+              ".validate": "newData.isBoolean()",
+              ".write": "auth != null && auth.uid === $id && data.exists() && newData.isBoolean()"
             },
             "soundId": {
               ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 30"
@@ -51,6 +52,16 @@
             },
             "$other": {
               ".validate": false
+            },
+            "slot": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < newData.parent().parent().parent().child('maxTeams').val() && newData.val() % 1 === 0"
+            },
+            "nameKey": {
+              ".validate": "newData.isString() && newData.val() === newData.parent().child('name').val().toLowerCase().replace('.','_').replace('#','_').replace('$','_').replace('[','_').replace(']','_').replace('/','_')"
+            },
+            "leftAt": {
+              ".write": "auth != null && auth.uid === $id && data.parent().exists() && newData.isNumber()",
+              ".validate": "newData.isNumber()"
             }
           }
         },
@@ -94,6 +105,18 @@
           },
           "$other": {
             ".validate": false
+          }
+        },
+        "slots": {
+          "$key": {
+            ".write": "auth != null && !data.exists() && newData.val() === auth.uid",
+            ".validate": "newData.parent().parent().child('teams').child(newData.val()).child('slot').val()+'' === $key"
+          }
+        },
+        "names": {
+          "$key": {
+            ".write": "auth != null && !data.exists() && newData.val() === auth.uid",
+            ".validate": "newData.parent().parent().child('teams').child(newData.val()).child('nameKey').val()+'' === $key"
           }
         }
       }

@@ -13,10 +13,7 @@ menjalankan SDK browser, transaksi aplikasi lengkap atau Firebase produksi.
 
 ## Penghambat rilis
 
-- Kandidat menolak transaksi peserta di tingkat room. Pendaftaran aplikasi
-  masih memakai transaksi itu untuk kapasitas dan nama unik. Sebelum deploy,
-  desain reservasi slot dan nama atomik yang dapat divalidasi backend atau gunakan
-  backend tepercaya. Pertahankan penolakan tulis seluruh room bagi peserta.
+- Kandidat hanya untuk room baru dengan indexedJoin aktif. Default src/core/config.js tetap false. Pada mode uji, reserveTeam mengirim satu update multi-path untuk teams/UID, slots/nomor dan names/nama. Emulator memeriksa kecocokan ketiganya, batas slot, nama ganda dan lock. Tanda . # $ [ ] / dinormalisasi menjadi garis bawah, sehingga beberapa variasi nama dianggap sama. Uji Unicode lintas SDK. Jalur lama memakai transaksi room, sengaja ditolak kandidat. Jangan aktifkan reservasi dengan Rules lama karena konflik indeks tidak akan ditolak.
 - Daftar blocked di dalam buzzer harus dipindah ke lokasi khusus host atau
   ubah struktur klaim. Rules ini memeriksa keberadaan daftar dan penambahan
   anggota, tetapi belum menjamin setiap entri tetap utuh saat ada banyak blokir.

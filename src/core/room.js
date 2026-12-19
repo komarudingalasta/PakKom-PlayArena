@@ -26,3 +26,19 @@ export function openBell(b, start, timestamp) {
   if (b?.countdown && b.startedAt === start && !b.open && !b.winnerTeamId)
     return {...b, open:true, countdown:0, openedAt:timestamp};
 }
+
+// For rooms created with the candidate reservation rules only.
+// A single multi-path update either reserves both indexes or writes nothing.
+export function reserveTeam(data, team, seed = 0) {
+  if (!addTeam(data,team)) return;
+  const nameKey = team.name.toLowerCase().replace(/[.#$\[\]\/]/g, "_");
+  if (data.names?.[nameKey]) return;
+  for (let i=0; i<data.maxTeams; i++) {
+    const slot = (i + seed) % data.maxTeams;
+    if (!data.slots?.[slot]) return {
+      ["slots/"+slot]: team.ownerUid,
+      ["names/"+nameKey]: team.ownerUid,
+      ["teams/"+team.ownerUid]: {...team,slot,nameKey}
+    };
+  }
+}

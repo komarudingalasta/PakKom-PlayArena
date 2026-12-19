@@ -26,9 +26,12 @@ def fit(page):
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), page.url
 
 
-def exercise(browser):
+def exercise(browser, indexed=False):
     context = browser.new_context(service_workers='block')
     context.route('**/*', offline)
+    if indexed:
+        context.route('**/src/core/config.js', lambda r: r.fulfill(
+            content_type='application/javascript', body='export const indexedJoin = true;'))
     errors = []
     context.on('weberror', lambda error: errors.append(str(error.error)))
     context.set_default_timeout(6000)
@@ -61,6 +64,8 @@ def exercise(browser):
     player.set_viewport_size({'width': 390, 'height': 844})
     # Simulate separate device session while keeping the shared mock database.
     host.evaluate("localStorage.removeItem('pq_host')")
+    player.goto(URL + '?room=' + code)
+    expect(player.locator('#name')).to_be_visible()
     player.goto(URL)
     player.fill('#homeCode', code.lower())
     player.click('#homeJoin')
@@ -70,6 +75,8 @@ def exercise(browser):
     fit(player)
     player.click('#go')
     expect(host.locator('.team-card b')).to_have_text('Elang')
+    player.goto(URL + '?room=' + code)
+    expect(player.locator('.score')).to_have_text('0 poin')
     player.reload()
     expect(player.locator('.score')).to_have_text('0 poin')
     fit(player)
@@ -79,6 +86,10 @@ def exercise(browser):
     assert not display.locator('#app button').count()
     host.click('#startbuzz')
     expect(display.locator('.projector-count')).to_be_visible()
+    if indexed:
+        host.evaluate("localStorage.removeItem('pq_team')")
+        host.evaluate("code => localStorage.setItem('pq_host', JSON.stringify({room: code}))", code)
+        host.reload()
     player.click('#buzz')
     expect(display.locator('.projector-winner h1')).to_have_text('Elang')
     host.click('#correct')
@@ -106,5 +117,6 @@ if __name__ == '__main__':
     with sync_playwright() as runtime:
         browser = runtime.chromium.launch(executable_path=which('chromium'))
         exercise(browser)
+        exercise(browser, indexed=True)
         browser.close()
         print('PASS Chromium offline • home, room, lock, join, recovery, projector, buzzer, score, undo, podium, cleanup')
