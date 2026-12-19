@@ -44,3 +44,16 @@ Perubahan di bawah menggantikan konfigurasi kandidat pada checkpoint awal. **Bel
 2. Listener masih membaca pertandingan lengkap setelah bergabung, termasuk UID dan riwayat. Penilaian, undo dan awal countdown masih memakai transaksi room. Ukur konflik dan biaya jaringan. Identitas anonim baru dapat bergabung lagi selama lobi terbuka. Pencabutan izin popup setelah host terputus mendadak, retensi dan pemulihan UID perlu pengujian lanjutan.
 3. Kunci harus tetap di privateGames. Bentuk kiriman umum belum memvalidasi semantik setiap game. Nama yang mengandung karakter terlarang RTDB dapat bertabrakan setelah normalisasi. Statistik buzz dihitung saat penilaian atau pembatalan buzz, bukan untuk ketukan kalah atau pemenang yang ditinggalkan tanpa keputusan.
 4. Verifikasi jaringan terputus, tab latar, audio, konsumsi memori, kontrol serentak dan perangkat fisik sesuai [audit](docs/AUDIT.md). Lanjutkan pemisahan controller dan view. Katalog 30 permainan serta PWA masih mengikuti roadmap.
+
+
+## V5.9 RC checkpoint — automated verification
+Verified application checkpoint: 69228ed782ee9d7d65434460d67921fa7e9aaed0.
+CI: https://github.com/komarudingalasta/pakkom-quizbuzz/actions/runs/50554412403 — completed successfully.
+The six latest runs through this checkpoint all succeeded.
+- Registry contains 30 catalog entries; only Buzzer Battle is implemented.
+- Shared score and timer integrated; legacy lifecycle round and finish transactions integrated, generic phase controller remains standalone.
+- Projector grants serialized; session storage and stale listener guards added.
+- Automated CI includes offline Chromium, real RTDB SDK browser regression with simulated auth, Auth/RTDB/Storage emulator checks, synthetic 50-team stress and 50 concurrent joins/150 buzzer requests, data budget and unit tests.
+- Round and finish regression verifies score preservation, synchronized podium and refresh.
+- No production rules or main changes authorized. Candidate rules incompatible with V5.8.
+- RC designation means automated candidate only, not production readiness. Physical device/audio/network tests, actual Console backup and verification, scoped listener optimization and coordinated release approval remain outstanding. Follow docs/RELEASE_GATE.md.
