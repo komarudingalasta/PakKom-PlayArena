@@ -68,3 +68,12 @@ jobs:
           cd "$tmp"
           echo '{"database":{"rules":"database.rules.json"},"emulators":{"database":{"host":"127.0.0.1","port":9911},"ui":{"enabled":false}}}' > firebase.json
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-pq --only database "node \"$repo/tests/rules.emulator.mjs\""
+      - name: Isolated Storage denial tests
+        shell: bash
+        run: |
+          repo="$PWD"
+          tmp=$(mktemp -d)
+          cp storage.rules "$tmp/"
+          cd "$tmp"
+          echo '{"storage":{"rules":"storage.rules"},"emulators":{"storage":{"host":"127.0.0.1","port":19732},"ui":{"enabled":false}}}' > firebase.json
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-pq --only storage "node \"$repo/tests/storage.emulator.mjs\""
