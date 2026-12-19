@@ -1,3 +1,4 @@
+import {nextLegacyRound} from "./src/core/lifecycle.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged, setPersistence, inMemoryPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-auth.js";
 import { getDatabase, ref, get, set, update, push, onValue, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-database.js";
@@ -317,7 +318,15 @@ async function kick(id){if(!await askConfirm({title:"Keluarkan tim?",message:"Ti
   }
   await update(ref(db,`rooms/${room}`),changes)}
 function nextRoundForm(){appEl.insertAdjacentHTML("beforeend",`<div class="modal" id="roundModal"><section class="card"><h2>Babak Berikutnya</h2><div class="grid"><label>Nama<input id="newrn" value="Babak ${esc(roomData.round.number+1)}"></label><label>Benar<input id="newyes" type="number" value="${esc(roomData.round.correct)}"></label><label>Salah<input id="newno" type="number" value="${esc(roomData.round.wrong)}"></label><label>Mode<select id="newmode"><option value="classic">Classic</option><option value="nominus">No Minus</option><option value="elimination">Elimination</option><option value="final">Final Round ×2</option></select></label></div><div class="buttons"><button id="start">Mulai Babak</button><button id="cancel" class="secondary">Batal</button></div></section></div>`);$("#cancel").onclick=()=>$("#roundModal")?.remove();$("#start").onclick=startRound}
-async function startRound(){let n=roomData.round.number+1,name=$("#newrn").value.trim()||`Babak ${n}`,correct=+$("#newyes").value||0,wrong=+$("#newno").value||0,mode=$("#newmode").value||"classic";let patch={feedback:null,round:{number:n,name,correct,wrong,mode},buzzer:{open:false,winnerTeamId:null,countdown:0,question:0},blocked:null};patch[`rounds/r${n}`]={number:n,name,correct,wrong,mode};await update(ref(db,`rooms/${room}`),patch);$("#roundModal")?.remove()}
+async function startRound(){
+ const expected=roomData.round.number, n=expected+1, code=room, uid=user.uid;
+ const round={number:n,name:$("#newrn").value.trim()||`Babak ${n}`,correct:+$("#newyes").value,wrong:+$("#newno").value,mode:$("#newmode").value};
+ try{
+   const result=await transaction(`rooms/${code}`,data=>nextLegacyRound(data,uid,expected,round));
+   if(!result.committed){toast("Babak tidak dapat diubah. Periksa pengaturan atau muat ulang.");return}
+   if(room===code)$("#roundModal")?.remove();
+ }catch{toast("Gagal mengubah babak. Coba lagi.")}
+}
 function qrUrl(){return `${location.origin}${location.pathname}?room=${room}`}
 function hostHistory(){
  const items=Object.values(roomData.history||{}).filter(x=>x&&x.type==="judge"&&!x.undone).sort((a,b)=>(b.at||b.time||0)-(a.at||a.time||0)).slice(0,6);
