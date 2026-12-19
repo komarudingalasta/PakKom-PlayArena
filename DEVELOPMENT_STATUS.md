@@ -17,22 +17,30 @@ Pemeriksaan statis menemukan akses tulis seluruh room bagi auth anonim, countdow
 | 0a4007f | Kandidat terpisah. Emulator menunjukkan 1 dari 2 klaim paralel diterima. Penulisan peserta tingkat room tidak kompatibel. | Reservasi nama dan slot atomik. |
 | Reservasi | Jalur opsional indexedJoin, penanganan tim lama, random kode dengan Web Crypto, escaping nilai tampilan. Emulator menerima update tiga lokasi, menolak duplikasi dan lock. Chromium offline menguji kedua konfigurasi. | Integrasi SDK dengan emulator dan uji beban. |
 
-## Reproduksi
+## Firebase Security & Optimization — status terkini
 
-- Node 24 tanpa paket tambahan. Jalankan `node tests/core.test.mjs`, `node tests/engine.test.mjs`, `node tests/budget.mjs` dan `node --check app.js`.
-- Jalankan `python tests/browser.py` dengan Playwright Python dan chromium di PATH. Fixture lokal untuk tiga tab mengintersepsi jaringan. Cakupan meliputi home lebar 360/390/768/1280, lazy loading, sesi rusak, validasi judul kosong, lock, tautan undangan, refresh host saat countdown pada mode indeks, opsi avatar dan bel, reload, projector, bel, penilaian, undo, podium dan pelepasan listener. Ini simulasi, tanpa suara atau perangkat fisik yang diverifikasi.
-- Ikuti [prosedur emulator](docs/firebase-candidate.md) khusus namespace demo-pq. Rules kandidat diuji terpisah dari fixture browser, belum ada uji browser dengan SDK Firebase asli. Tidak ada perubahan database.rules.json, storage.rules atau layanan produksi.
+Perubahan di bawah menggantikan konfigurasi kandidat pada checkpoint awal. **Belum dirilis.** [Panduan Firebase Console dan pengujian](FIREBASE_SETUP.md) adalah acuan. File Rules di branch ini telah diperbarui, sedangkan konfigurasi Web, main dan backend produksi tidak diubah.
 
-## Performa
+| Commit | Implementasi dan hasil | Tindak lanjut |
+|---|---|---|
+| 2b0baaf | Salinan kedua Rules dari main identik berdasarkan Git blob. | Simpan juga salinan Console yang aktif sebelum rilis. |
+| 5fe24a0 | Storage ditutup. Emulator menolak 18 operasi dari tiga jenis klien dan menerima dua kontrol administratif. | Inventaris konsumen bucket, IAM dan URL lama. |
+| b66c9ba | UID host immutable, keanggotaan, popup dengan Auth terpisah, buzzer dan blokir dipisah, kunci privat, kiriman satu kali. Uji RTDB adversarial serta Chromium lulus. | Cegah paparan UID di lobi. |
+| f03cfb7 | Lima modul menghasilkan database.rules.json, okupansi slot kini boolean. Token empat pengguna Anonymous Auth emulator berfungsi dengan RTDB. Simulasi maintenance dan pemulihan lulus. | Uji dua tim dan proyektor. |
+| c5869f3 | Regresi dua tim menemukan hasil SALAH lama menutupi pemenang rebutan baru. Prioritas tampilan, feedback babak dan audio diperbaiki. Tes ulang SDK dan fixture offline lulus. | QA perangkat fisik dan beban. |
 
-Gzip lokal level 9 dalam byte. Baseline awal 30.088. V5.9 core 17.645 termasuk HTML dan konfigurasi, CSS 15.004, awal 32.649, modul 1.044, total dengan permainan 33.693. Semua memenuhi batas ukuran awal. Jika ditambah transfer SDK baseline 116.868 byte, estimasi awal 149.517 byte. Pengukuran aktual baseline 147.650 byte. Waktu dan transfer aktual build V5.9 dengan SDK masih perlu pengukuran di staging. Media, QR dan sesi RTDB terpisah.
+## Bukti pengujian
 
-## Status dan risiko terbuka
+- Node 24, sembilan kasus lulus. Cakupan mencakup pengulangan transaksi, blokir, perhitungan final dan tanpa minus, undo, timer, sesi dan registry. Pemeriksaan komposisi Rules dan sintaks lulus.
+- RTDB Emulator v4.11.2 dengan identitas REST simulasi menguji baca/tulis tanpa hak, pengambilalihan host, manipulasi skor, nama/slot ganda, slot palsu, penguncian, data foto, ekspulsi, blokir, waktu palsu, jawaban ganda/kedaluwarsa, privasi kunci, pencabutan viewer, akhir permainan dan rollback. Dua klaim paralel menghasilkan satu sukses dan satu penolakan. Ini bukan tolok ukur latensi.
+- Auth dan RTDB emulator bersama menguji empat UID berbeda dari pendaftaran anonim lokal. Storage diuji terpisah. Tidak ada akun atau resource produksi yang dibuat.
+- Playwright Chromium dengan Firebase Database SDK 12.3.0 dan identitas simulasi menguji host, dua tim, dan projector. Lulus untuk buat, refresh host dan peserta, lock/unlock, penolakan join terkunci, kode dan tautan, refresh projector dengan UID baru, countdown, bel, batal buzz, benar, undo, salah dan rebutan, tim lain menang, batal soal, pergantian babak, kick, keluar dan bergabung kembali dengan skor utuh, selesai saat countdown serta podium.
+- Fixture Chromium offline menguji lebar home 360/390/768/1280, lazy loading, sesi rusak, validasi judul, 30 pilihan avatar dan suara, izin projector, refresh host saat countdown, podium dan pelepasan listener. Belum menguji keluaran speaker fisik, pemindaian QR kamera atau Safari fisik.
+- Gzip lokal level 9 dalam byte. Baseline awal 30.088. V5.9 core 17.704, CSS 15.004, awal 32.708, modul 1.075, total 33.783. Semua memenuhi target. Dengan SDK baseline 116.868 byte, estimasi awal 149.576 byte. Transfer aktual V5.8 sebesar 147.650 byte. Transfer aktual dan waktu V5.9 di staging masih perlu diukur.
 
-**V5.9 belum siap rilis.** Branch ini hanya untuk pengembangan. Jangan gunakan untuk pengujian langsung pada Firebase produksi. Persetujuan eksplisit diperlukan untuk Rules dan merge main.
+## Batas kompatibilitas dan pekerjaan berikutnya
 
-1. Jalur lama masih melakukan transaksi satu room untuk join, penilaian, undo dan awal hitung mundur. Ini menjaga konsistensi, tetapi berbiaya bandwidth dan konflik saat riwayat besar. Listener membaca room lengkap. Pisahkan data aktif, riwayat dan baca per peran. Statistik percobaan mentah per ketukan tidak lagi ditulis. Kemenangan tetap dihitung. Konfirmasikan kebutuhan ekspor data lama.
-2. Hitung mundur memakai startedAt dari server dan offset lokal. Host harus aktif untuk membuka bel. Uji tab tertidur, jaringan putus, pergantian versi di tengah sesi dan pembatalan bersamaan. Jangan campur klien V5.8 dan V5.9 dalam satu room. Penanganan countdown lama, kehadiran, aksi pembatalan dan multi-tab belum tuntas.
-3. Selesaikan seluruh hambatan [Rules](docs/firebase-candidate.md), termasuk integritas daftar blokir, deduplikasi statistik, data privat, hak projector, migrasi UID dan Storage. Pertahankan indexedJoin nonaktif hingga aturan siap. Belum ada jaminan keamanan server berdasarkan pemeriksaan UI.
-4. Modul baru memisahkan logika inti kompetisi, audio dan kontrak reducer. Tampilan dan akses Firebase masih di app.js. Pisahkan controller, adapter sinkronisasi dan view bertahap. Katalog 30 permainan, PWA dan fitur roadmap berikutnya belum diimplementasikan.
-5. Selesaikan matriks QA manual pada audit, termasuk memori, audio, perangkat, aksesibilitas, performa jaringan, retensi dan regresi semua kontrol lama. Jangan menyimpulkan seluruh fungsi V5.8 lolos dari pengujian sebagian.
+1. Klien V5.8 lama tidak kompatibel dengan Rules baru. Emulator menolak pembuatan room dari hostUid saja. Selesaikan pertandingan lama dan gunakan klien V5.9 dengan room baru. Tidak ada migrasi atau penghapusan data otomatis. Pengujian regresi di atas menggunakan fungsi lama melalui klien yang diperbarui. Jangan memublikasikan aplikasi dan Rules secara terpisah tanpa jendela pemeliharaan serta persetujuan.
+2. Listener masih membaca pertandingan lengkap setelah bergabung, termasuk UID dan riwayat. Penilaian, undo dan awal countdown masih memakai transaksi room. Ukur konflik dan biaya jaringan. Identitas anonim baru dapat bergabung lagi selama lobi terbuka. Pencabutan izin popup setelah host terputus mendadak, retensi dan pemulihan UID perlu pengujian lanjutan.
+3. Kunci harus tetap di privateGames. Bentuk kiriman umum belum memvalidasi semantik setiap game. Nama yang mengandung karakter terlarang RTDB dapat bertabrakan setelah normalisasi. Statistik buzz dihitung saat penilaian atau pembatalan buzz, bukan untuk ketukan kalah atau pemenang yang ditinggalkan tanpa keputusan.
+4. Verifikasi jaringan terputus, tab latar, audio, konsumsi memori, kontrol serentak dan perangkat fisik sesuai [audit](docs/AUDIT.md). Lanjutkan pemisahan controller dan view. Katalog 30 permainan serta PWA masih mengikuti roadmap.
