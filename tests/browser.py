@@ -1,0 +1,110 @@
+"""Run python tests/browser.py with Playwright and system Chromium. Offline only."""
+from pathlib import Path
+from shutil import which
+from urllib.parse import urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+URL = 'https://localhost/pakkom-quizbuzz/'
+
+
+def offline(route):
+    url = route.request.url
+    if url.startswith(URL):
+        relative = urlsplit(url).path[len('/pakkom-quizbuzz/'):]
+        target = (ROOT / (relative or 'index.html')).resolve()
+        if ROOT in target.parents and target.is_file():
+            return route.fulfill(path=target)
+    if url.startswith('https://www.gstatic.com/firebasejs/'):
+        return route.fulfill(path=ROOT / 'tests/mock-firebase.js',
+                             headers={'Access-Control-Allow-Origin': '*'})
+    route.abort()
+
+
+def fit(page):
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), page.url
+
+
+def exercise(browser):
+    context = browser.new_context(service_workers='block')
+    context.route('**/*', offline)
+    errors = []
+    context.on('weberror', lambda error: errors.append(str(error.error)))
+    context.set_default_timeout(6000)
+    host = context.new_page()
+    scripts = []
+    host.on('request', lambda req: scripts.append(req.url) if req.resource_type == 'script' else None)
+    host.goto(URL)
+    for width in (360, 390, 768, 1280):
+        host.set_viewport_size({'width': width, 'height': 800})
+        expect(host.locator('#homeJoin')).to_be_visible()
+        fit(host)
+    assert not any('/src/games/' in url for url in scripts)
+    host.evaluate("localStorage.setItem('pq_team', '{')")
+    host.reload()
+    host.click('#make')
+    host.click('#go')
+    expect(host.locator('#go')).to_be_enabled()
+    host.fill('#ctitle', 'Piala Sains')
+    host.click('#go')
+    code = host.inner_text('.room-title strong')
+    assert len(code) == 6
+    host.reload()
+    expect(host.locator('.room-title strong')).to_have_text(code)
+    host.click('#lock')
+    expect(host.locator('#lock')).to_have_text('Buka Room')
+    host.click('#lock')
+    expect(host.locator('#lock')).to_have_text('Kunci Room')
+
+    player = context.new_page()
+    player.set_viewport_size({'width': 390, 'height': 844})
+    # Simulate separate device session while keeping the shared mock database.
+    host.evaluate("localStorage.removeItem('pq_host')")
+    player.goto(URL)
+    player.fill('#homeCode', code.lower())
+    player.click('#homeJoin')
+    player.fill('#name', 'Elang')
+    expect(player.locator('.animal-avatar')).to_have_count(30)
+    expect(player.locator('.sound')).to_have_count(30)
+    fit(player)
+    player.click('#go')
+    expect(host.locator('.team-card b')).to_have_text('Elang')
+    player.reload()
+    expect(player.locator('.score')).to_have_text('0 poin')
+    fit(player)
+    display = context.new_page()
+    display.goto(URL + '?display=' + code)
+    expect(display.locator('.projector-ready')).to_be_visible()
+    assert not display.locator('#app button').count()
+    host.click('#startbuzz')
+    expect(display.locator('.projector-count')).to_be_visible()
+    player.click('#buzz')
+    expect(display.locator('.projector-winner h1')).to_have_text('Elang')
+    host.click('#correct')
+    expect(player.locator('.score')).to_have_text('10 poin')
+    assert any('/src/games/competition/buzzer.js' in url for url in scripts)
+    host.click('#undo')
+    expect(player.locator('.score')).to_have_text('0 poin')
+    for tab in (host, player, display):
+        paths = tab.evaluate('Array.from(subscriptions.values())')
+        assert len(paths) == len(set(paths)) and paths, paths
+    host.click('#finish')
+    host.click('.confirm-ok')
+    for tab in (host, player, display):
+        expect(tab.locator('.podium')).to_be_visible()
+    for tab, button in ((host, '#homeEnd'), (player, '#playerEnd')):
+        tab.click(button)
+        tab.click('.confirm-ok')
+        expect(tab.locator('#make')).to_be_visible()
+        assert not tab.evaluate("Array.from(subscriptions.values()).some(p => p.startsWith('rooms/'))")
+    assert not errors, errors
+    context.close()
+
+
+if __name__ == '__main__':
+    with sync_playwright() as runtime:
+        browser = runtime.chromium.launch(executable_path=which('chromium'))
+        exercise(browser)
+        browser.close()
+        print('PASS Chromium offline • home, room, lock, join, recovery, projector, buzzer, score, undo, podium, cleanup')
