@@ -36,10 +36,14 @@ def exercise(browser):
     scripts = []
     host.on('request', lambda req: scripts.append(req.url) if req.resource_type == 'script' else None)
     host.goto(URL)
-    for width in (360, 390, 768, 1280):
+    for width in (320, 360, 390, 430, 768, 1280):
         host.set_viewport_size({'width': width, 'height': 800})
         expect(host.locator('#homeJoin')).to_be_visible()
         fit(host)
+        expect(host.locator('.pearl-brand')).to_be_visible()
+        expect(host.locator('.pearl-arena')).to_have_count(5)
+        expect(host.locator('.pearl-arena.active')).to_have_count(1)
+        assert host.evaluate("getComputedStyle(document.querySelector('.pearl-home')).backgroundColor") == 'rgb(244, 247, 252)'
     assert not any('/src/games/' in url for url in scripts)
     host.evaluate("localStorage.setItem('pq_team', '{')")
     host.reload()
