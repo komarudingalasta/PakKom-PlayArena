@@ -1,3 +1,4 @@
+import {pointsFor,scoreAfter} from "./score.js";
 const loaders=Object.freeze({
  "round-robin":()=>import("../games/competition/round-robin.js"),
  "throwing-question":()=>import("../games/competition/throwing-question.js"),
@@ -27,4 +28,22 @@ export async function advanceCompetition(session,action,context){
 export async function competitionView(session){
  const engine=await loadCompetition(session.id);
  return {id:session.id,revision:session.revision,...engine.publicState(session.state)};
+}
+
+/* Host-authorized turn scoring; return a single immutable session + score update.
+   Persist only through an atomic host transaction; never expose session.state publicly. */
+export async function judgeCompetition(session,action,context,scores,round){
+ if(!context?.hostUid||context.uid!==context.hostUid||action?.type!=="judge"||typeof action.correct!=="boolean")return;
+ if(!["round-robin","throwing-question","jeopardy"].includes(session?.id))return;
+ const s=session.state;
+ const team=session.id==="jeopardy"?action.team:s.teams[s.index];
+ if(typeof team!=="string"||!Object.hasOwn(scores??{},team))return;
+ const cell=session.id==="jeopardy"?s.cells.find(c=>c.id===s.active):null;
+ if(session.id==="jeopardy"&&!cell)return;
+ const points=pointsFor(cell?{...round,correct:cell.points,wrong:cell.points}:round,action.correct);
+ const after=scoreAfter(scores[team],points);
+ if(after===undefined)return;
+ const next=await advanceCompetition(session,action,context);
+ if(!next)return;
+ return {session:next,scores:{...scores,[team]:after},decision:{team,points,turn:s.turn,revision:next.revision}};
 }
