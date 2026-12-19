@@ -160,6 +160,9 @@ def exercise(browser):
     host.click('#roundBtn')
     host.click('#start')
     expect(player.locator('.pill')).to_have_text('Babak 2')
+    expect(second.locator('.pill')).to_have_text('Babak 2')
+    expect(player.locator('.score')).to_have_text('-5 poin')
+    expect(second.locator('.score')).to_have_text('-5 poin')
     host.locator('.team-card', has_text='Elang').locator('.mini-kick').click()
     host.click('.confirm-ok')
     expect(player.locator('#make')).to_be_visible()
@@ -176,6 +179,11 @@ def exercise(browser):
     host.click('#finish')
     host.click('.confirm-ok')
     expect(display.locator('.podium')).to_be_visible()
+    expect(second.locator('.podium')).to_be_visible()
+    expect(host.locator('.podium')).to_be_visible()
+    assert second.locator('#buzz').count() == 0
+    second.reload()
+    expect(second.locator('.podium')).to_be_visible()
     assert not errors, errors
 
 
