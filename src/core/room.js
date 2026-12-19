@@ -10,8 +10,10 @@ export function readSession(key) {
 }
 
 export function addTeam(data, team) {
-  if (!data || data.locked || data.status === "finished" || !team.ownerUid ||
-      !team.name.trim() || team.name.length > 30) return;
+  if (!data || data.locked || data.status === "finished" ||
+      !Number.isInteger(data.maxTeams) || data.maxTeams < 2 || data.maxTeams > 50 ||
+      typeof team?.ownerUid !== "string" || !/^[\w-]{1,128}$/.test(team.ownerUid) ||
+      typeof team.name !== "string" || !team.name.trim() || team.name.length > 30) return;
   const list = Object.values(data.teams || {});
   if (list.length >= data.maxTeams || list.some(t => t.ownerUid === team.ownerUid ||
       t.name.trim().toLowerCase() === team.name.trim().toLowerCase())) return;
@@ -31,6 +33,8 @@ export function openBell(b, start, timestamp) {
 // A single multi-path update either reserves both indexes or writes nothing.
 export function reserveTeam(data, team, seed = 0) {
   if (!addTeam(data,team)) return;
+  if (!Number.isSafeInteger(seed)) return;
+  seed = ((seed % data.maxTeams) + data.maxTeams) % data.maxTeams;
   const nameKey = team.name.toLowerCase().replace(/[.#$\[\]\/]/g, "_");
   if (data.names?.[nameKey]) return;
   for (let i=0; i<data.maxTeams; i++) {
