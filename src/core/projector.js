@@ -18,11 +18,13 @@ export function openProjector(db, room) {
   const popup = window.open(path, "_blank");
   if (!popup) return false;
 
-  let granted, stopped = false;
+  let granted, stopped = false, generation = 0;
   const viewer = uid => ref(db, "viewers/" + room + "/" + uid);
   const revoke = uid => set(viewer(uid), null).catch(() => console.warn("Gagal mencabut akses proyektor."));
   function close() {
+    if (stopped) return;
     stopped = true;
+    generation++;
     clearInterval(timer);
     removeEventListener("message", receive);
     displays.delete(close);
@@ -44,19 +46,23 @@ export function openProjector(db, room) {
     if (event.origin !== origin || event.source !== popup || !matchesPopup() ||
         msg?.type !== request || msg.room !== room || !validUid(msg.uid)) return;
     const uid = msg.uid;
+    const attempt = ++generation;
     let ok = false;
     try {
       await set(viewer(uid), true);
-      if (!matchesPopup()) return revoke(uid);
+      if (!matchesPopup() || attempt !== generation) {
+        if (uid !== granted) await revoke(uid);
+        return;
+      }
       if (granted && granted !== uid) revoke(granted);
       granted = uid;
       ok = true;
     } catch {
       // A denied write must never start a display listener.
     }
-    if (matchesPopup()) popup.postMessage({type:response, room, uid, ok}, origin);
+    if (attempt === generation && matchesPopup()) popup.postMessage({type:response, room, uid, ok}, origin);
   }
-  const timer = setInterval(() => { if (popup.closed) close(); }, 2000);
+  const timer = setInterval(() => { if (!matchesPopup()) close(); }, 2000);
   displays.add(close);
   addEventListener("message", receive);
   return true;
