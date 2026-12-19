@@ -1,3 +1,4 @@
+import {pointsFor, scoreAfter} from "../../core/score.js";
 // Pure reducers. Firebase may rerun each transaction against a newer snapshot.
 // Returning undefined aborts the transaction without changing shared state.
 export function claim(b, {teamId, uid, question, openedAt, now}) {
@@ -21,12 +22,10 @@ export function judgeRoom(data, {uid, teamId, question, wonAt, historyKey, ok, r
   if (!team || !round || buzzer?.winnerTeamId !== teamId ||
       buzzer.question !== question || buzzer.wonAt !== wonAt) return;
 
-  const multiplier = round.mode === "final" ? 2 : 1;
-  const points = ok ? round.correct * multiplier :
-    round.mode === "nominus" ? 0 : -round.wrong * multiplier;
+  const points = pointsFor(round, ok);
   const before = team.score ?? 0;
-  const after = before + points;
-  if (!Number.isFinite(after)) return;
+  const after = scoreAfter(before, points);
+  if (after === undefined) return;
   const stat = ok ? "correct" : "wrong";
   const stats = {...team.stats, buzzes:(team.stats?.buzzes ?? 0)+1, [stat]: (team.stats?.[stat] ?? 0) + 1};
   const result = {teamId, teamName: team.name, ok, points, at: now};
