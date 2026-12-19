@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {addTeam, secondsLeft, openBell, readSession} from '../src/core/room.js';
+import {addTeam, reserveTeam, secondsLeft, openBell, readSession} from '../src/core/room.js';
 import {loadGame, catalog, listGames} from '../src/core/registry.js';
 
 test('default engine and unknown module', async () => {
@@ -38,4 +38,16 @@ test('catalog contains 30 unique games across five families, only implemented ga
   for (const family of new Set(catalog.map(g => g.family))) assert.equal(listGames({family}).length, 6);
   assert.deepEqual(listGames({availableOnly:true}).map(g => g.id), ['buzzer']);
   for (const game of catalog.filter(g => !g.available)) await assert.rejects(loadGame(game.id));
+});
+
+test('invalid lobby data and reservation seeds cannot create malformed paths', () => {
+  const room = {maxTeams: 3};
+  const team = {name: 'Blue', ownerUid: 'player'};
+  for (const maxTeams of [undefined, NaN, 2.5, 51, '3'])
+    assert.equal(addTeam({maxTeams}, team), undefined);
+  for (const invalid of [null, {...team,name:null}, {...team,ownerUid:'a/b'}])
+    assert.equal(addTeam(room, invalid), undefined);
+  for (const seed of [NaN, Infinity, 0.5])
+    assert.equal(reserveTeam(room, team, seed), undefined);
+  assert.equal(reserveTeam(room, team, -1)['teams/player'].slot, 2);
 });
