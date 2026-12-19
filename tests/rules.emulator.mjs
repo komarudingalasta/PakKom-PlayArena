@@ -127,3 +127,20 @@ try {
 }
 await read("host",r);
 console.log("V5.9 RTDB rules, maintenance and restore passed on local emulator.");
+
+ // Concurrent requests against an isolated 50-team room.
+const capacityPath="rooms/LOAD50";
+const capacityRoom={hostUid:"loadhost",status:"lobby",locked:false,maxTeams:50,indexedJoin:true,round:{number:1},buzzer:{open:false,question:0,countdown:0}};
+await check("owner",capacityPath,null);
+await check("loadhost",capacityPath,capacityRoom);
+const actors=Array.from({length:50},(_,i)=>"load"+i);
+await Promise.all(actors.map((uid,i)=>check(uid,capacityPath,reserveTeam(capacityRoom,{...team,ownerUid:uid,name:"Load "+i},i),200,"PATCH")));
+await check("overflow",capacityPath,reserveTeam(capacityRoom,{...team,ownerUid:"overflow",name:"Overflow"},0),401,"PATCH");
+for(let question=1;question<=3;question++){
+  const opening={open:true,question,openedAt:Date.now(),countdown:0};
+  await check("loadhost",capacityPath+"/buzzer",opening);
+  const outcomes=await Promise.all(actors.map(uid=>check(uid,capacityPath+"/buzzer",{...opening,open:false,winnerUid:uid,winnerTeamId:uid,wonAt:{".sv":"timestamp"}},[200,401])));
+  assert.equal(outcomes.filter(status=>status===200).length,1);
+}
+await check("owner",capacityPath,null);
+console.log("50 concurrent joins and 150 concurrent buzzer requests passed.");
