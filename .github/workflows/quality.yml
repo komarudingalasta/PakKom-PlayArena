@@ -1,0 +1,40 @@
+name: QuizBuzz Quality Gate
+on:
+  push:
+    branches: ['v5.9-modular-foundation']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Syntax
+        run: |
+          node --check app.js
+          find src -name '*.js' -exec node --check {} \;
+      - name: Rules consistency
+        run: node firebase/build-rules.mjs --check
+      - name: Unit tests
+        run: node --test tests/core.test.mjs tests/engine.test.mjs
+      - name: Asset budget
+        run: node tests/budget.mjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Offline browser regression
+        run: python tests/browser.py
