@@ -66,3 +66,10 @@ test("unauthorized, late and stale decisions abort", () => {
   assert.equal(undoRoom(next, {...action, uid: "player"}), undefined);
   assert.equal(undoRoom({...next, teams: {}}, action), undefined);
 });
+
+test("invalid scoring configuration cannot corrupt scores", () => {
+  for (const correct of [-1, NaN, Infinity, "10", undefined]) {
+    assert.equal(judgeRoom({...room, round:{...room.round,correct}}, action), undefined);
+  }
+  assert.equal(judgeRoom({...room,teams:{a:{...room.teams.a,score:"5"}}},action),undefined);
+});
