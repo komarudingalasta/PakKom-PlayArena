@@ -1,4 +1,4 @@
-import {advanceLifecycle} from '../src/core/lifecycle.js';
+import {advanceLifecycle, nextLegacyRound} from '../src/core/lifecycle.js';
 import {remainingSeconds} from '../src/core/timer.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -73,4 +73,19 @@ test('lifecycle permits only host, current revision and legal transitions', () =
   }
   assert.equal(state.round,2);
   assert.equal(advanceLifecycle(state,{uid:'host',revision:state.revision,type:'start'},'host'),undefined);
+});
+
+test('atomic legacy round transition rejects stale and unauthorized actions',()=>{
+ const data={hostUid:'host',status:'lobby',round:{number:1},teams:{a:{score:20}},history:{q1:{points:20}},buzzer:{open:true},blocked:{a:true}};
+ const round={number:2,name:'Babak 2',correct:10,wrong:5,mode:'classic'};
+ const next=nextLegacyRound(data,'host',1,round);
+ assert.equal(next.round.number,2);
+ assert.deepEqual(next.teams,data.teams);
+ assert.deepEqual(next.history,data.history);
+ assert.equal(next.buzzer.open,false);
+ assert.equal(next.blocked,null);
+ assert.equal(nextLegacyRound(next,'host',1,round),undefined);
+ assert.equal(nextLegacyRound(data,'player',1,round),undefined);
+ assert.equal(nextLegacyRound({...data,status:'finished'},'host',1,round),undefined);
+ assert.equal(nextLegacyRound(data,'host',1,{...round,correct:-1}),undefined);
 });
