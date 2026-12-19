@@ -19,3 +19,15 @@ export function advanceLifecycle(state, action, hostUid) {
   if (!Number.isSafeInteger(round)) return;
   return {...state, phase:allowed[action.type], revision:state.revision+1, round};
 }
+
+ // Adapter for existing V5.9 room schema; no new persisted fields.
+export function nextLegacyRound(data, uid, expected, round) {
+  if (!data || !uid || data.hostUid!==uid || data.status==="finished" ||
+      !Number.isSafeInteger(expected) || expected<1 || data.round?.number!==expected ||
+      round?.number!==expected+1 || !Number.isSafeInteger(round.number) ||
+      typeof round.name!=="string" || !round.name.trim() || round.name.length>30 ||
+      ![round.correct,round.wrong].every(n=>Number.isFinite(n)&&n>=0) ||
+      !["classic","nominus","elimination","final"].includes(round.mode)) return;
+  return {...data,feedback:null,round,rounds:{...data.rounds,["r"+round.number]:round},
+    buzzer:{open:false,winnerTeamId:null,countdown:0,question:0},blocked:null};
+}
