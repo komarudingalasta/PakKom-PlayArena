@@ -7,10 +7,11 @@ import {openProjector,closeProjectors,requestDisplay,isDisplay} from "./src/core
 import {reserveTeam,readSession,validCode,secondsLeft,openBell} from "./src/core/room.js";
 import {beep,stopAudioQueue,announceWinner,announceFeedback,announceRebuzz,announceOpen,announceCancel} from "./src/core/audio.js";
 
-let engine, offset=0, rebuzzTimer;
+let engine, offset=0, rebuzzTimer, roomGeneration=0;
 const now=()=>Date.now()+offset;
 const transaction=(path,change)=>runTransaction(ref(db,path),change,{applyLocally:false});
 function disconnectRoom(){
+  roomGeneration++;
   unsub?.();
   unsub=null;
   clearTimeout(countTimer);
@@ -38,9 +39,9 @@ const configured=!Object.values(firebaseConfig).some(v=>String(v).includes("PAST
 let fb,auth,db,user=null,role=null,room=null,teamId=null,teamName="",soundId=1,roomData=null,unsub=null,countTimer=null;
 let selectedAvatar="🦁";
 const DRAFT_KEY="pq_join_draft";
-function saveDraft(){if(room)localStorage.setItem(DRAFT_KEY,JSON.stringify({room,teamName,soundId,selectedAvatar}))}
+function saveDraft(){if(room)try{localStorage.setItem(DRAFT_KEY,JSON.stringify({room,teamName,soundId,selectedAvatar}))}catch{}}
 function loadDraft(){try{let d=JSON.parse(localStorage.getItem(DRAFT_KEY)||"null");if(d?.room===room){teamName=d.teamName||teamName;soundId=+d.soundId||soundId;selectedAvatar=d.selectedAvatar||selectedAvatar}}catch{}}
-function clearDraft(){localStorage.removeItem(DRAFT_KEY)}
+function clearDraft(){try{localStorage.removeItem(DRAFT_KEY)}catch{}}
 const AVATARS=[
   ["🦁","Singa"],["🐯","Harimau"],["🐆","Macan Tutul"],["🐱","Kucing"],["🐺","Serigala"],
   ["🦊","Rubah"],["🐼","Panda"],["🐻","Beruang"],["🐨","Koala"],["🦌","Rusa"],
@@ -88,15 +89,17 @@ async function init(){
 }
 async function watchRoom(){
   disconnectRoom();
-  const code=room;
-  try{engine=await loadGame()}catch{home();toast("Modul gagal dimuat. Muat ulang halaman.");return}
-  if(code!==room || unsub)return;
+  const code=room, generation=roomGeneration;
+  try{engine=await loadGame()}catch{if(generation!==roomGeneration)return;home();toast("Modul gagal dimuat. Muat ulang halaman.");return}
+  if(generation!==roomGeneration || code!==room || unsub)return;
   let oldWinner=null,oldFeedbackAt=null,oldOpen=false;
   const stopClock=onValue(ref(db,".info/serverTimeOffset"),snap=>{
+    if(generation!==roomGeneration)return;
     offset=Number(snap.val())||0;
     if(roomData?.buzzer?.countdown)syncClock();
   });
   const stopRoom=onValue(ref(db,`rooms/${code}`),snap=>{
+    if(generation!==roomGeneration)return;
     const prevWinner=oldWinner,prevFeedback=oldFeedbackAt,prevOpen=oldOpen;
     roomData=snap.val();
     const b=roomData?.buzzer;
@@ -111,6 +114,7 @@ async function watchRoom(){
     syncClock();
     render();
   },()=>{
+    if(generation!==roomGeneration)return;
     disconnectRoom();
     if(isDisplay){appEl.textContent="Akses proyektor berakhir.";return}
     exitToHome(role);toast("Tidak dapat membaca room.");
