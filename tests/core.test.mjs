@@ -1,3 +1,4 @@
+import {remainingSeconds} from '../src/core/timer.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {addTeam, reserveTeam, secondsLeft, openBell, readSession} from '../src/core/room.js';
@@ -50,4 +51,11 @@ test('invalid lobby data and reservation seeds cannot create malformed paths', (
   for (const seed of [NaN, Infinity, 0.5])
     assert.equal(reserveTeam(room, team, seed), undefined);
   assert.equal(reserveTeam(room, team, -1)['teams/player'].slot, 2);
+});
+
+test('shared timer handles custom durations, reconnect and invalid inputs', () => {
+  assert.deepEqual([0,1000,9500,10000,20000].map(now=>remainingSeconds(0,10000,now)),[10,9,1,0,0]);
+  assert.equal(remainingSeconds(1000,5000,0),5);
+  assert.equal(remainingSeconds(0,-1,0),0);
+  assert.equal(remainingSeconds(0,5000,NaN),0);
 });
