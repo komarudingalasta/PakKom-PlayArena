@@ -202,3 +202,29 @@ button{background:#2457e6}.secondary{background:#f1f4f8!important;color:#334155!
     scroll-behavior: auto !important;
   }
 }
+
+/* Electric Pearl — scoped home theme */
+.pearl-home{--pearl:#f4f7fc;--ink:#142a53;--electric:#245be8;--coral:#ff685c;--panel:#e3ecff;background:var(--pearl);color:var(--ink);padding:16px;max-width:680px;margin:auto;gap:14px;min-height:0}
+.pearl-brand{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--ink)}
+.pearl-brand b{font-size:22px}.pearl-brand small{font-size:10px;color:#657995}
+.pearl-home .start-hero{position:relative;min-height:190px;height:auto;padding:12px 0;overflow:hidden}
+.pearl-home .start-copy{position:relative;z-index:2;width:58%}
+.pearl-home .start-copy h1{font-size:clamp(32px,9vw,48px);line-height:.98;margin:8px 0}
+.pearl-home .start-copy h1 span{color:var(--electric)}.pearl-home .start-copy h1 em{font-style:normal;color:#c73e36}
+.pearl-kicker{font-size:10px;letter-spacing:1.5px;font-weight:800;color:var(--electric)}
+.pearl-home .start-copy p{font-size:13px;line-height:1.4;margin:10px 0;color:#526784}
+.pearl-home .hero-art{position:absolute;right:0;top:15px;width:45%;height:160px;transform:none;background:radial-gradient(ellipse,var(--panel),transparent 72%)}
+.pearl-home .hero-art .buzzer{transform:scale(.65);transform-origin:center bottom;right:0;bottom:0}
+.pearl-bolt{position:absolute;top:0;right:32%;font-size:64px;line-height:1;color:var(--electric);font-weight:900}
+.pearl-home .spark{display:none}
+.pearl-arenas h2{font-size:15px;margin:0 0 8px}
+.pearl-track{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 0 8px}
+.pearl-arena{flex:0 0 132px;scroll-snap-align:start;border-radius:14px;padding:14px 12px;background:var(--panel);color:var(--ink);display:grid;gap:6px}
+.pearl-arena.active{background:var(--electric);color:white}
+.pearl-arena b{font-size:14px}.pearl-arena small{font-size:11px;line-height:1.3}
+.pearl-home .host-cta{min-height:64px;padding:12px 14px;border-radius:16px;background:var(--electric)}
+.pearl-home .host-text b{font-size:18px}.pearl-home .host-text small{font-size:12px}
+.pearl-home .host-icon{width:42px;height:42px;flex-shrink:0}
+.pearl-home .room-divider{margin:4px 0;font-size:13px}
+.pearl-home .quick-join{padding:12px;border-radius:16px}
+.pearl-home .home-tagline{display:none}
