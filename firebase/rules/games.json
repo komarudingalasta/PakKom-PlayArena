@@ -1,0 +1,41 @@
+{
+  "privateGames": {
+    "$code": {
+      ".read": "auth != null && root.child('rooms').child($code).child('hostUid').val() === auth.uid",
+      ".write": "auth != null && root.child('rooms').child($code).child('hostUid').val() === auth.uid"
+    }
+  },
+  "windows": {
+    "$code": {
+      ".read": "auth != null && root.child('rooms').child($code).child('hostUid').val() === auth.uid || (auth != null && root.child('rooms').child($code).child('teams').child(auth.uid).child('ownerUid').val() === auth.uid)",
+      ".write": "auth != null && root.child('rooms').child($code).child('hostUid').val() === auth.uid",
+      ".validate": "newData.hasChildren(['game','turn','until']) && newData.child('game').isString() && newData.child('turn').isString() && newData.child('until').isNumber()",
+      "$other": {
+        ".validate": false
+      },
+      "game": {
+        ".validate": true
+      },
+      "turn": {
+        ".validate": true
+      },
+      "until": {
+        ".validate": true
+      }
+    }
+  },
+  "submissions": {
+    "$code": {
+      ".read": "auth != null && root.child('rooms').child($code).child('hostUid').val() === auth.uid",
+      "$game": {
+        "$turn": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && root.child('rooms').child($code).child('teams').child(auth.uid).child('ownerUid').val() === auth.uid && root.child('rooms').child($code).child('status').val() !== 'finished' && root.child('windows').child($code).child('game').val() === $game && root.child('windows').child($code).child('turn').val() === $turn && root.child('windows').child($code).child('until').val() >= now",
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 512"
+          }
+        }
+      }
+    }
+  }
+}

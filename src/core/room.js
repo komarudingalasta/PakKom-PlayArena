@@ -27,7 +27,7 @@ export function openBell(b, start, timestamp) {
     return {...b, open:true, countdown:0, openedAt:timestamp};
 }
 
-// For rooms created with the candidate reservation rules only.
+// V5.9 lobby exposes slot occupancy without disclosing owner UIDs.
 // A single multi-path update either reserves both indexes or writes nothing.
 export function reserveTeam(data, team, seed = 0) {
   if (!addTeam(data,team)) return;
@@ -36,7 +36,7 @@ export function reserveTeam(data, team, seed = 0) {
   for (let i=0; i<data.maxTeams; i++) {
     const slot = (i + seed) % data.maxTeams;
     if (!data.slots?.[slot]) return {
-      ["slots/"+slot]: team.ownerUid,
+      ["slots/"+slot]: true,
       ["names/"+nameKey]: team.ownerUid,
       ["teams/"+team.ownerUid]: {...team,slot,nameKey}
     };

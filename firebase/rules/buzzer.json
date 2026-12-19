@@ -1,0 +1,39 @@
+{
+  "buzzer": {
+    ".write": "auth != null && data.parent().child('status').val() !== 'finished' && root.child('rooms').child($code).child('teams').child(auth.uid).child('ownerUid').val() === auth.uid && !data.parent().child('blocked').child(auth.uid).exists() && data.child('open').val() === true && !data.child('winnerTeamId').exists() && newData.child('winnerTeamId').val() === auth.uid && newData.child('winnerUid').val() === auth.uid && newData.child('open').val() === false && newData.child('wonAt').val() === now && newData.child('question').val() === data.child('question').val() && newData.child('openedAt').val() === data.child('openedAt').val() && newData.child('countdown').val() === data.child('countdown').val() && newData.child('cancelledQuestion').val() === data.child('cancelledQuestion').val() && newData.child('startedAt').val() === data.child('startedAt').val() && data.parent().child('indexedJoin').val() === true",
+    "question": {
+      ".validate": true
+    },
+    "openedAt": {
+      ".validate": true
+    },
+    "countdown": {
+      ".validate": true
+    },
+    "cancelledQuestion": {
+      ".validate": true
+    },
+    "startedAt": {
+      ".validate": true
+    },
+    "winnerTeamId": {
+      ".validate": true
+    },
+    "winnerUid": {
+      ".validate": true
+    },
+    "open": {
+      ".validate": true
+    },
+    "wonAt": {
+      ".validate": true
+    },
+    "$other": {
+      ".validate": false
+    },
+    ".validate": "newData.child('open').isBoolean() && newData.child('question').isNumber() && newData.child('countdown').isNumber()"
+  },
+  "blocked": {
+    ".validate": true
+  }
+}

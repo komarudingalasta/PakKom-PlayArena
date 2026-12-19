@@ -25,6 +25,8 @@ for(const branch of ["rooms","viewers","windows","submissions","privateGames"])
 const buzzer={open:true, question:1, openedAt:20, countdown:0};
 const room={hostUid:"host",status:"lobby",locked:false,maxTeams:5,indexedJoin:true,
   round:{number:1},blocked:{c:true,d:true},buzzer};
+// V5.8 creates a room one child at a time. Explicitly reject this unsafe shape.
+await check("host",r+"/hostUid","host",401);
 await check("host",r,room);
 const read=(uid,path,status=200)=>check(uid,path,undefined,status,"GET");
 await read(null,r,401);
@@ -44,6 +46,10 @@ await check("a", r + "/teams/a", team, 401);
 const join=(uid,name,slot,status=200)=>check(uid,r,reserveTeam(room,{...team,ownerUid:uid,name},slot),status,"PATCH");
 await join("display","Screen",4,401);
 await join("host","Host",4,401);
+await check("a",r+"/slots/1",true,401);
+await check("a",r+"/names/alpha","a",401);
+await check("a",r,reserveTeam(room,{...team,score:5}),401,"PATCH");
+await check("a",r,reserveTeam(room,{...team,avatarPhoto:"data:image/jpeg;base64,x"}),401,"PATCH");
 await join("a","Alpha",0);
 await read("a",r);
 await check("host","viewers/ABC123/a",true,401);
@@ -72,6 +78,14 @@ await read("host",answer+"a");
 await read("display",answer+"a",401);
 await join("b","alpha",1,401);
 await join("b","Bravo",0,401);
+const forged=reserveTeam(room,{...team,ownerUid:"b",name:"Bravo"},0);
+delete forged["slots/0"];
+await check("b",r,forged,401,"PATCH");
+await read("outside",r+"/names",401);
+await read("outside",r+"/teams/a",401);
+await read("outside",r+"/slots");
+await check("host",r+"/expelled/removed",true);
+await join("removed","Removed",3,401);
 await check("a", r+"/teams/a",{online:false,leftAt:1},200,"PATCH");
 await check("a", r + "/teams/a/score", 50, 401);
 await check("host", r + "/locked", true);
@@ -103,4 +117,13 @@ await check("host",grant,null);
 await read("display",r,401);
 await check("host",r+"/status","finished");
 await join("end","End",3,401);
-console.log("V5.9 RTDB rules passed on local emulator.");
+const maintenance=JSON.parse(await readFile(new URL("../docs/backup/maintenance.rules.json",import.meta.url)));
+try {
+  await check("owner",".settings/rules",maintenance);
+  await read("host",r,401);
+  await check("host",r+"/locked",true,401);
+} finally {
+  await check("owner",".settings/rules",rules);
+}
+await read("host",r);
+console.log("V5.9 RTDB rules, maintenance and restore passed on local emulator.");
