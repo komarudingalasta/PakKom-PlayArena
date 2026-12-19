@@ -144,18 +144,20 @@ async function route(){
 }
 function home(){
   disconnectRoom(); clearToast(); role=null; room=null; teamId=null; roomData=null;
-  appEl.innerHTML=`<main class="start-console">
+  appEl.innerHTML=`<main class="start-console pearl-home">
+    <header class="pearl-brand"><b>⚡ QuizBuzz</b><small>PAKKOM · V6.0 DEV</small></header>
     <section class="start-hero">
       <div class="start-copy">
-        <h1>Mulai <span>QuizBuzz</span></h1>
-        <p>Siapkan pertandingan<br>atau masuk sebagai peserta.</p>
+        <small class="pearl-kicker">THE GAME IS ON</small><h1>Think.<br><span>Buzz.</span><br><em>Win.</em></h1>
+        <p>Satu arena, banyak tantangan.</p>
       </div>
       <div class="hero-art" aria-hidden="true">
-        <div class="trophy"><i class="handle left"></i><i class="handle right"></i><b></b></div>
+        <div class="pearl-bolt">ϟ</div>
         <div class="buzzer"><div class="buzz-top"></div><div class="buzz-ring"></div><div class="buzz-base"></div></div>
         <i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i>
       </div>
     </section>
+    <section class="pearl-arenas" aria-label="Arena permainan"><h2>Pilih arena</h2><div class="pearl-track"><div class="pearl-arena active"><b>Competition</b><small>Buzzer Battle tersedia</small></div><div class="pearl-arena"><b>Live Quiz</b><small>Segera hadir</small></div><div class="pearl-arena"><b>Game Show</b><small>Segera hadir</small></div><div class="pearl-arena"><b>Educational</b><small>Segera hadir</small></div><div class="pearl-arena"><b>Engagement</b><small>Segera hadir</small></div></div></section>
     <button id="make" class="host-cta">
       <span class="host-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v3a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v1a4 4 0 0 0 4 4M16 6h3v1a4 4 0 0 1-4 4M12 11v4M9 19h6M10 15h4"/><path d="M19 15v6M16 18h6"/></svg></span>
       <span class="host-text"><b>Buat Kompetisi</b><small>Buat room sebagai host<br>dan kendalikan pertandingan.</small></span>
