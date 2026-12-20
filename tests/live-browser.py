@@ -223,6 +223,49 @@ def exercise(browser):
     expect(b.locator('.pearl-own-score')).to_contain_text('-5')
     h.get_by_role('button', name='Soal berikutnya').click()
     expect(h.get_by_role('button', name='Buka soal', exact=True)).to_be_visible()
+    for game in ['round-robin', 'throwing-question', 'jeopardy', 'elimination-quiz']:
+        h = client(game+'host')
+        h.click('#make')
+        h.fill('#ctitle', game)
+        h.click('#go')
+        code = h.inner_text('.room-title strong')
+        a = client(game+'alpha')
+        b = client(game+'beta')
+        for page, name in [(a, 'Alpha'), (b, 'Beta')]:
+            page.goto(URL + '?room=' + code)
+            page.fill('#name', name)
+            page.click('#go')
+            expect(page.locator('.score')).to_have_text('0 poin')
+        expect(h.locator('.team-card')).to_have_count(2)
+        with h.expect_popup() as popup:
+            h.click('#display')
+        projector = popup.value
+        expect(projector.locator('.projector-ready')).to_be_visible()
+        h.click('#lock')
+        expect(h.locator('#lock')).to_have_text('Buka Room')
+        h.get_by_label('Jenis pertandingan online').select_option(game)
+        h.get_by_role('button', name='Mulai permainan pilihan').click()
+        expect(projector.locator('.pearl-live-display')).to_contain_text(game)
+        if game == 'jeopardy':
+            h.get_by_role('button', name='Matematika · 100', exact=True).click()
+        else:
+            h.get_by_role('button', name='Buka soal', exact=True).click()
+        if game == 'elimination-quiz':
+            h.get_by_role('button', name='Eliminasi Beta', exact=True).click()
+            expect(projector.locator('.pearl-live-display')).to_contain_text('Juara: Alpha')
+        else:
+            if game == 'throwing-question':
+                h.get_by_role('button', name='Alpha · Salah', exact=True).click()
+                h.get_by_role('button', name='Beta · Benar', exact=True).click()
+                expect(b.locator('.pearl-own-score')).to_have_text('Skor Anda: 10')
+            else:
+                h.get_by_role('button', name='Alpha · Benar', exact=True).click()
+                expect(a.locator('.pearl-own-score')).to_have_text('Skor Anda: '+('100' if game == 'jeopardy' else '10'))
+            h.reload()
+            h.get_by_role('button', name='Soal berikutnya', exact=True).click()
+            expect(projector.locator('.pearl-live-display')).to_contain_text('Soal 2')
+        for page in [h,a,b]:
+            page.context.close()
     assert not errors, errors
 
 
