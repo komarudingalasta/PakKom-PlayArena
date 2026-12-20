@@ -8,6 +8,7 @@ export async function dispatchSpeedHost({read,write,transaction,code,uid,action,
  const record=decodePrivateRecord(await read(path));
  if(record?.hostUid!==uid||record.session.id!==action.game||record.session.revision!==action.sessionRevision||record.session.state.turn!==action.turn)return;
  if(action.type==="settle"){
+ await write(window,null);
  const submissions=await read("submissions/"+code+"/speed-quiz/"+action.turn);
  const engine=await loadCompetition(action.game);
  const result=await transaction(path,current=>{
@@ -26,4 +27,15 @@ export async function dispatchSpeedHost({read,write,transaction,code,uid,action,
  }
  await syncPublicCompetition({read,transaction,code,uid});
  return true;
+}
+
+export async function recoverSpeedWindow({read,write,transaction,code,uid,now}){
+ if(!/^[A-Z0-9]{6}$/.test(code)||!uid||!Number.isFinite(now))return;
+ const record=decodePrivateRecord(await read("privateGames/"+code+"/competition"));
+ if(record?.hostUid!==uid||record.session.id!=="speed-quiz")return;
+ const s=record.session.state;
+ const desired=s.phase==="open"&&s.until>now?{game:"speed-quiz",turn:String(s.turn),until:s.until-1}:null;
+ const path="windows/"+code,current=await read(path);
+ if(desired?current?.game!==desired.game||current?.turn!==desired.turn||current?.until!==desired.until:current!=null)await write(path,desired);
+ return syncPublicCompetition({read,transaction,code,uid});
 }
