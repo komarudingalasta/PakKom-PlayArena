@@ -1,0 +1,29 @@
+import {configureCompetition,hostActions} from "./competition-config.js";
+import {loadCompetition} from "./competition.js";
+import {reduceCompetitionRoom,projectCompetitionRoom} from "./competition-room.js";
+export async function mountCompetitionConsole(root,id,teams,options={}){
+ const engine=await loadCompetition(id);
+ let room={hostUid:"local-host",session:await configureCompetition(id,teams,options),scores:Object.fromEntries(teams.map(t=>[t,0])),round:{correct:10,wrong:5,mode:"classic"},status:"active"};
+ const el=(tag,text)=>{const node=document.createElement(tag);node.textContent=text;return node};
+ function render(){
+ const s=room.session.state,p=projectCompetitionRoom(engine,room);
+ root.replaceChildren(el("h2","PlayArena · "+id),el("p","Simulasi lokal — bukan room online"),el("p","Soal "+s.turn+" · "+s.phase));
+ if(p.view.activeTeam)root.append(el("p","Giliran: "+p.view.activeTeam));
+ const scores=el("ul","");
+ for(const [team,score] of Object.entries(room.scores))scores.append(el("li",team+": "+score));
+ root.append(scores);
+ const button=(label,type,extra={})=>{
+ const b=el("button",label);b.type="button";
+ b.onclick=()=>{const action={game:id,sessionRevision:room.session.revision,turn:s.turn,revision:s.revision,type,...extra};const next=reduceCompetitionRoom(engine,room,action,{uid:"local-host",now:Date.now()});if(next){room=next;render()}};
+ root.append(b);
+ };
+ for(const type of hostActions(room.session)){
+ if(type==="select"){for(const c of s.cells.filter(c=>!s.used.includes(c.id)))button(c.category+" · "+c.points,type,{cellId:c.id,id:c.id});}
+ else if(type==="judge"){for(const team of id==="jeopardy"?teams:[s.teams[s.index]]){button(team+" · Benar",type,{team,correct:true});button(team+" · Salah",type,{team,correct:false});}}
+ else if(type==="eliminate"){for(const team of s.remaining)button("Eliminasi "+team,type,{team});}
+ else if(type==="settle"){const input=el("input","");input.placeholder="Kunci jawaban";root.append(input);const b=el("button","Selesaikan penilaian");b.onclick=()=>{const next=reduceCompetitionRoom(engine,room,{game:id,sessionRevision:room.session.revision,turn:s.turn,type,acceptedAnswer:input.value},{uid:"local-host",now:Date.now()});if(next){room=next;render()}};root.append(b);}
+ else button(({open:"Buka soal",close:"Tutup soal",next:"Soal berikutnya"})[type]??type,type);
+ }
+ }
+ render();
+}
