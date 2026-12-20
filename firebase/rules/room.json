@@ -49,5 +49,20 @@
   },
   "$other": {
     ".validate": false
+  },
+  "competition": {
+    ".validate": "newData.hasChildren(['game','revision','payload']) && newData.child('game').isString() && newData.child('revision').isNumber() && newData.child('revision').val() >= 0 && newData.child('revision').val() % 1 === 0 && newData.child('payload').isString() && newData.child('payload').val().length <= 65536 && (!data.exists() || (newData.child('game').val() === data.child('game').val() && newData.child('revision').val() > data.child('revision').val()))",
+    "game": {
+      ".validate": true
+    },
+    "revision": {
+      ".validate": true
+    },
+    "payload": {
+      ".validate": true
+    },
+    "$other": {
+      ".validate": false
+    }
   }
 }
