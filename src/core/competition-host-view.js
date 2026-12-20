@@ -3,11 +3,19 @@ export function renderHostControls(root,record,{names={},dispatch,onProjector,on
  const s=record.session.state,id=record.session.id;
  const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
  const name=t=>Object.hasOwn(names,t)?names[t]:t;
- root.replaceChildren(el("h2","Host · "+id),el("p","Soal "+s.turn+" · "+s.phase));
- const status=el("p","");let busy=false;
+ root.classList.add("pearl-live-display");
+ const heading=el("h2","Host · "+id);
+ const phase=el("p","Soal "+s.turn+" · "+s.phase);
+ const ranking=el("ol","");
+ ranking.className="pearl-live-ranking";
+ for(const [team,score] of Object.entries(record.scores).sort((a,b)=>b[1]-a[1])){
+ const item=el("li","");item.append(el("span",name(team)),el("strong",String(score)));ranking.append(item);
+ }
+ root.replaceChildren(heading,phase,ranking);
+ const status=el("p","");status.setAttribute("role","status");let busy=false;
  const button=(label,type,extra={})=>{
  const b=el("button",label);b.type="button";
- b.onclick=async()=>{if(busy)return;busy=true;try{await dispatch({game:id,sessionRevision:record.session.revision,turn:s.turn,revision:s.revision,type,...(typeof extra==="function"?extra():extra)})}catch(e){status.textContent=e.message||"Gagal menjalankan aksi"}finally{busy=false}};
+ b.onclick=async()=>{if(busy)return;busy=true;b.disabled=true;try{await dispatch({game:id,sessionRevision:record.session.revision,turn:s.turn,revision:s.revision,type,...(typeof extra==="function"?extra():extra)})}catch(e){status.textContent=e.message||"Gagal menjalankan aksi"}finally{busy=false;b.disabled=false}};
  root.append(b);
  };
  for(const type of hostActions(record.session)){
