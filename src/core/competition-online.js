@@ -1,4 +1,5 @@
 import {loadCompetition} from "./competition.js";
+import {nextPublicRecord} from "./competition-public.js";
 import {reduceCompetitionRoom,projectCompetitionRoom} from "./competition-room.js";
 // Inject Firebase operations; transaction callbacks must remain synchronous.
 export async function commitHostAction({transaction,code,game,action,uid,now}){
@@ -26,4 +27,15 @@ export function encodePrivateRecord(record){return JSON.stringify(record)}
 export function decodePrivateRecord(value){
  if(typeof value!=="string")return;
  try{const record=JSON.parse(value);if(record?.session&&record?.scores&&record?.round)return record}catch{}
+}
+
+// Publish only an allowlisted projection. Retrying after an interrupted publish
+// reads the authoritative private record instead of repeating a scoring action.
+export async function syncPublicCompetition({read,transaction,code,uid}){
+ if(typeof code!=="string"||!/^[A-Z0-9]{6}$/.test(code)||!uid)return;
+ const record=decodePrivateRecord(await read("privateGames/"+code+"/competition"));
+ if(!record||record.hostUid!==uid)return;
+ const engine=await loadCompetition(record.session.id);
+ const projection=projectCompetitionRoom(engine,record);
+ return transaction("rooms/"+code+"/competition",current=>nextPublicRecord(current,projection));
 }
