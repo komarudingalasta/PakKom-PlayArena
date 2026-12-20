@@ -8,13 +8,16 @@ export async function commitHostAction({read,transaction,code,game,action,uid,no
  const path="privateGames/"+code+"/competition";
  if(read)await read(path);
  const result=await transaction(path,current=>{
+ if(current===null)return null;
  const record=decodePrivateRecord(current);
  if(record?.session?.id!==game)return;
  const next=reduceCompetitionRoom(engine,record,action,{uid,now});
  if(next)return encodePrivateRecord(next);
  });
  if(!result?.committed)return;
- return projectCompetitionRoom(engine,decodePrivateRecord(result.snapshot.val()));
+ const saved=decodePrivateRecord(result.snapshot.val());
+ if(!saved)return;
+ return projectCompetitionRoom(engine,saved);
 }
 // Public projection must be published separately with monotonic revision checks.
 // Speed answer timing cannot be trusted from existing string-only submissions.
