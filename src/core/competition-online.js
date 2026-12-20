@@ -2,10 +2,12 @@ import {loadCompetition} from "./competition.js";
 import {nextPublicRecord} from "./competition-public.js";
 import {reduceCompetitionRoom,projectCompetitionRoom} from "./competition-room.js";
 // Inject Firebase operations; transaction callbacks must remain synchronous.
-export async function commitHostAction({transaction,code,game,action,uid,now}){
+export async function commitHostAction({read,transaction,code,game,action,uid,now}){
  if(typeof code!=="string"||!/^[A-Z0-9]{6}$/.test(code)||!uid||!Number.isFinite(now))return;
  const engine=await loadCompetition(game);
- const result=await transaction("privateGames/"+code+"/competition",current=>{
+ const path="privateGames/"+code+"/competition";
+ if(read)await read(path);
+ const result=await transaction(path,current=>{
  const record=decodePrivateRecord(current);
  if(record?.session?.id!==game)return;
  const next=reduceCompetitionRoom(engine,record,action,{uid,now});
@@ -37,5 +39,7 @@ export async function syncPublicCompetition({read,transaction,code,uid}){
  if(!record||record.hostUid!==uid)return;
  const engine=await loadCompetition(record.session.id);
  const projection=projectCompetitionRoom(engine,record);
- return transaction("rooms/"+code+"/competition",current=>nextPublicRecord(current,projection));
+ const path="rooms/"+code+"/competition";
+ await read(path);
+ return transaction(path,current=>nextPublicRecord(current,projection));
 }
