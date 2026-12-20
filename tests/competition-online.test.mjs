@@ -29,7 +29,7 @@ test('recover public projection without repeating host action',async()=>{
  const session=await createCompetition('round-robin',{teams:['a','b']});
  const record=encodePrivateRecord({hostUid:'h',session,scores:{a:0,b:0},round:{correct:10},status:'active'});
  let published;
- const read=async path=>{assert.equal(path,'privateGames/ABC123/competition');return record};
+ const read=async path=>{if(path==="rooms/ABC123/competition")return published;assert.equal(path,'privateGames/ABC123/competition');return record};
  const transaction=async(path,reduce)=>{assert.equal(path,'rooms/ABC123/competition');const next=reduce(published);if(next)published=next;return {committed:!!next}};
  const args={read,transaction,code:'ABC123',uid:'h'};
  assert.equal(await syncPublicCompetition({...args,uid:'a'}),undefined);
