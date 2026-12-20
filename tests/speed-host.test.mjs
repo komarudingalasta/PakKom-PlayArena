@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createCompetition} from '../src/core/competition.js';
+import {encodePrivateRecord,decodePrivateRecord} from '../src/core/competition-online.js';
+import {dispatchSpeedHost,recoverSpeedWindow} from '../src/core/speed-host.js';
+test('speed quiz opens, recovers gate, closes and settles once',async()=>{
+ const path='privateGames/ABC123/competition',window='windows/ABC123';
+ const db=new Map([[path,encodePrivateRecord({hostUid:'h',session:await createCompetition('speed-quiz',{teams:['a','b'],duration:20}),scores:{a:0,b:0},round:{correct:10,wrong:5,mode:'classic'},status:'active'})]]);
+ const read=async p=>db.get(p),write=async(p,v)=>db.set(p,v);
+ const transaction=async(p,fn)=>{const v=fn(db.get(p));if(v===undefined)return {committed:false};db.set(p,v);return {committed:true,snapshot:{val:()=>v}}};
+ const args={read,write,transaction,code:'ABC123',uid:'h'};
+ const action=(type,sessionRevision,extra={})=>({game:'speed-quiz',type,turn:1,sessionRevision,...extra});
+ assert.equal(await dispatchSpeedHost({...args,action:action('open',0),now:1000}),true);
+ assert.equal(db.get(window).until,20999);
+ db.delete(window);
+ await recoverSpeedWindow({...args,now:2000});
+ assert.equal(db.get(window).turn,'1');
+ db.set('submissions/ABC123/speed-quiz/1',{a:{answer:'42',at:2000},b:{answer:'41',at:3000}});
+ assert.equal(await dispatchSpeedHost({...args,action:action('close',1),now:4000}),true);
+ assert.equal(db.get(window),null);
+ const settle={...args,action:action('settle',2,{acceptedAnswer:'42'}),now:5000};
+ assert.equal(await dispatchSpeedHost(settle),true);
+ assert.equal(await dispatchSpeedHost(settle),undefined);
+ assert.deepEqual(decodePrivateRecord(db.get(path)).scores,{a:15,b:-5});
+});
