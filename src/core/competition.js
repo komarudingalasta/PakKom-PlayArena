@@ -47,3 +47,21 @@ export async function judgeCompetition(session,action,context,scores,round){
  if(!next)return;
  return {session:next,scores:{...scores,[team]:after},decision:{team,points,turn:s.turn,revision:next.revision}};
 }
+
+export function settleSpeedQuiz(session,action,context,scores,round,acceptedAnswer){
+ if(session?.id!=="speed-quiz"||session.state.phase!=="evaluated"||session.settledTurn===session.state.turn||!context?.hostUid||context.uid!==context.hostUid||action?.game!==session.id||action.sessionRevision!==session.revision||action.turn!==session.state.turn||action.type!=="settle"||typeof acceptedAnswer!=="string"||!acceptedAnswer.trim())return;
+ const s=session.state, normalize=x=>x.trim().toLowerCase();
+ const correct=Object.entries(s.answers).filter(([,v])=>normalize(v.answer)===normalize(acceptedAnswer)).sort((a,b)=>a[1].at-b[1].at);
+ const updated={...scores},decisions=[];
+ for(const [team,v] of Object.entries(s.answers)){
+  if(!Object.hasOwn(scores,team))return;
+  const ok=normalize(v.answer)===normalize(acceptedAnswer);
+  const base=pointsFor(round,ok);
+  if(base===undefined)return;
+  const bonus=ok&&correct.length&&v.at===correct[0][1].at?Math.floor(base/2):0;
+  const points=base+bonus, after=scoreAfter(scores[team],points);
+  if(after===undefined)return;
+  updated[team]=after;decisions.push({team,points,correct:ok,bonus});
+ }
+ return {session:{...session,settledTurn:s.turn,revision:session.revision+1},scores:updated,decisions};
+}
