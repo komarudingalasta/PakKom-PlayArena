@@ -264,3 +264,51 @@ button{background:#2457e6}.secondary{background:#f1f4f8!important;color:#334155!
 .pearl-live-display input{background:white;color:#142a53;border:1px solid #a8bce0}
 .pearl-live-display :focus-visible{outline:3px solid #245be8;outline-offset:3px}
 @media(max-width:480px){.pearl-live-display{padding:14px;gap:10px}.pearl-live-ranking li{padding:10px;gap:8px}}
+
+/* Electric Pearl — shared competition controls and results */
+.pearl-home .start-hero{margin:0;padding:18px;border-radius:20px}
+.pearl-home .host-cta{grid-template-columns:44px minmax(0,1fr) 32px;gap:10px}
+.pearl-home .cta-arrow{width:30px;height:30px;font-size:21px}
+.pearl-home .pearl-brand{padding:10px 0!important;background:transparent}
+.pearl-home .pearl-game{overflow-wrap:anywhere}
+.pearl-game-grid .pearl-game:not(:disabled){background:white;color:#142a53;box-shadow:0 4px 12px #142a5308}
+.pearl-game-number{color:#245be8;letter-spacing:.08em}
+.pearl-game-grid .pearl-game:is(:hover,:focus-visible):enabled{background:#e3ecff;border-color:#245be8}
+.pearl-live-ranking li[data-rank]::before{content:attr(data-rank)}
+.pearl-board,.pearl-actions,.pearl-judgement{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
+.pearl-board{grid-template-columns:repeat(auto-fit,minmax(min(100%,96px),1fr))}
+.pearl-board>*{display:grid;place-items:center;text-align:center;padding:12px;border-radius:12px;min-width:0;background:#e3ecff;color:#142a53;font-weight:800}
+.pearl-board .used{background:#e6ebf3;color:#526784;opacity:1;cursor:default;text-decoration:line-through}
+.pearl-board .active,.pearl-timer{background:#142a53;color:white;border-radius:12px}
+.pearl-timer{font-size:clamp(24px,4vw,60px);padding:10px 18px;text-align:center;font-variant-numeric:tabular-nums}
+.pearl-judgement button[data-correct=true]{background:#087457}
+.pearl-judgement button[data-correct=false],.pearl-actions #finish{background:#b33532}
+.pearl-actions [data-action=exit]{background:#e3ecff;color:#142a53}
+.pearl-status-list{padding-inline-start:1.25em}
+.pearl-attempted{color:#245be8}
+.pearl-eliminated{color:#b33532}
+.pearl-champions{text-align:center;color:#245be8}
+.pearl-live-display.pearl-projector{max-width:1600px;padding:clamp(14px,3vw,50px);font-size:clamp(18px,2vw,36px)}
+.pearl-projector :is(h2,.pearl-timer){font-size:clamp(26px,4vw,72px)}
+.pearl-projector :is(h3,.pearl-live-ranking strong){font-size:clamp(21px,2.5vw,48px)}
+.pearl-projector .pearl-board{grid-template-columns:repeat(auto-fit,minmax(min(100%,6em),1fr))}
+.pearl-projector .pearl-live-ranking li::before{flex-basis:1.7em;height:1.7em}
+.projector-screen,.podium,.podium-grid,.pod,.projector-head>*{min-width:0;overflow-wrap:anywhere}
+.projector-screen{grid-template-columns:minmax(0,1fr)}
+.projector-screen .podium h1{color:white}
+.projector-strip{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+.projector-strip b{overflow-wrap:anywhere}
+.podium{padding:clamp(6px,1vw,20px)}
+.podium .pod{justify-content:center}
+.podium .pod.p1{border-color:#245be8!important;box-shadow:0 0 0 3px #e3ecff!important}
+.podium .pod b{color:#245be8;font-variant-numeric:tabular-nums}
+@media(max-width:600px){
+ .projector-head{flex-wrap:wrap;gap:10px}
+ .projector-ready,.projector-buzz,.projector-winner h1,.projector-feedback h1{font-size:10vw}
+ .projector-feedback strong{font-size:9vw;padding:10px}
+ .pearl-home .host-text b{font-size:16px}
+ .pearl-home .host-text small{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+ .pearl-home *,.pearl-live-display *,.projector-screen *,.podium *{animation:none!important;transition:none!important}
+}

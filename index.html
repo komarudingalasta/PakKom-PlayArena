@@ -3,10 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2457e6">
+<meta name="theme-color" content="#245BE8">
 <title>PakKom PlayArena — Think. Play. Win.</title>
 <link rel="stylesheet" href="style.css">
 <link rel="icon" type="image/svg+xml" href="./assets/playarena.svg">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./assets/icon-192.png">
 </head>
 <body>
 <div class="bg"></div>
@@ -16,6 +18,7 @@
 </header>
 <main id="app"></main>
 <div id="toast"></div>
+<script type="module" src="./src/core/pwa.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
