@@ -247,3 +247,20 @@ button{background:#2457e6}.secondary{background:#f1f4f8!important;color:#334155!
 .pearl-console{display:grid;gap:10px;background:white;border-radius:16px;padding:16px;color:#142a53;min-width:0}.pearl-console:empty{display:none}.pearl-console button{background:#245be8;color:white;border:0;border-radius:10px;padding:12px;white-space:normal}.pearl-console ul{display:grid;gap:6px;padding-left:20px}.pearl-console h2{margin:0;font-size:20px}.pearl-selection label{display:grid;gap:6px;color:#142a53}
 
 .pearl-live-display{background:#f4f7fc;color:#142a53;padding:clamp(12px,3vw,28px);border-radius:16px;display:grid;gap:12px;overflow-wrap:anywhere}.pearl-live-display h2,.pearl-live-display h3{margin:0}.pearl-own-score{background:#245be8;color:white;padding:16px;border-radius:12px;font-weight:800;font-size:clamp(20px,5vw,36px)}.pearl-live-ranking{display:grid;gap:8px;padding-left:0;list-style:none}.pearl-live-ranking li{display:flex;justify-content:space-between;gap:12px;background:white;padding:12px;border-radius:10px;border:1px solid #e3ecff}
+
+/* Electric Pearl — responsive live arena */
+.pearl-live-display{box-sizing:border-box;width:100%;max-width:960px;margin-inline:auto;min-width:0;gap:14px;color-scheme:light}
+.pearl-live-display .pearl-arena-label{font-size:11px;letter-spacing:1.6px;font-weight:800;color:#245be8;margin:0}
+.pearl-live-display h2{font-size:clamp(24px,5vw,42px);line-height:1.15;color:#142a53}
+.pearl-live-display p{margin:0;line-height:1.45}
+.pearl-live-display h3{font-size:clamp(16px,3vw,24px)}
+.pearl-live-ranking{margin:0;counter-reset:arena-rank}
+.pearl-live-ranking li{counter-increment:arena-rank;align-items:center;min-width:0;color:#142a53}
+.pearl-live-ranking li::before{content:counter(arena-rank);display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:8px;background:#e3ecff;color:#245be8;font-weight:800}
+.pearl-live-ranking li span{flex:1;min-width:0}.pearl-live-ranking li strong{font-variant-numeric:tabular-nums;font-size:clamp(18px,4vw,28px)}
+.pearl-live-ranking li[aria-current="true"]{background:#e3ecff;border-color:#245be8}.pearl-live-ranking li[aria-current="true"]::before{background:#245be8;color:white}
+.pearl-live-display button,.pearl-live-display input{box-sizing:border-box;min-width:0;max-width:100%;min-height:48px;border-radius:12px;padding:12px 16px;font-size:16px;white-space:normal}
+.pearl-live-display button{background:#245be8;color:white;border:0;font-weight:700}.pearl-live-display button:disabled{opacity:.55;cursor:wait}
+.pearl-live-display input{background:white;color:#142a53;border:1px solid #a8bce0}
+.pearl-live-display :focus-visible{outline:3px solid #245be8;outline-offset:3px}
+@media(max-width:480px){.pearl-live-display{padding:14px;gap:10px}.pearl-live-ranking li{padding:10px;gap:8px}}
