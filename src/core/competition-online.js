@@ -17,7 +17,7 @@ export async function commitHostAction({transaction,code,game,action,uid,now}){
 // Public projection must be published separately with monotonic revision checks.
 // Speed answer timing cannot be trusted from existing string-only submissions.
 export function submissionPath(code,game,turn,uid){
- if(!/^[A-Z0-9]{6}$/.test(code)||game!=="speed-quiz"||!Number.isSafeInteger(turn)||turn<1||typeof uid!=="string"||!uid||/[.#$\\[\\]\\/]/.test(uid))throw new Error("Invalid submission address");
+ if(typeof code!=="string"||!/^[A-Z0-9]{6}$/.test(code)||game!=="speed-quiz"||!Number.isSafeInteger(turn)||turn<1||typeof uid!=="string"||!uid||[".","#","$","[","]","/"].some(ch=>uid.includes(ch)))throw new Error("Invalid submission address");
  return "submissions/"+code+"/"+game+"/"+turn+"/"+uid;
 }
 
