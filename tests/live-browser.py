@@ -203,6 +203,13 @@ def exercise(browser):
     h.get_by_label('Jenis pertandingan online').select_option('speed-quiz')
     h.get_by_role('button', name='Mulai permainan pilihan').click()
     h.get_by_role('button', name='Buka soal', exact=True).click()
+    try:
+        expect(h.locator('#app')).to_contain_text('Soal 1 · open')
+        expect(a.get_by_placeholder('Jawaban Anda')).to_be_visible()
+    except Exception:
+        print('HOST:', h.locator('#app').inner_text(), 'TOAST:', h.locator('#toast').inner_text())
+        print('PLAYER:', a.locator('#app').inner_text(), 'TOAST:', a.locator('#toast').inner_text())
+        raise
     for page, answer in [(a, '42'), (b, '41')]:
         page.get_by_placeholder('Jawaban Anda').fill(answer)
         page.get_by_role('button', name='Kirim jawaban').click()
