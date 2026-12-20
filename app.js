@@ -423,7 +423,7 @@ async function renderOnlineHost(){
  if(roomGeneration===generation)render();
  }});
  appEl.replaceChildren(root);
- if(record.session.revision>projection.revision)await syncPublicCompetition(args);
+ if(record.session.revision>projection.revision){if(record.session.id==="speed-quiz"){const {recoverSpeedWindow}=await import("./src/core/speed-host.js");await recoverSpeedWindow({...args,write:(path,value)=>set(ref(db,path),value),now:now()});}else await syncPublicCompetition(args);}
 }
 function render(){if(!roomData)return;if(roomData.competition&&roomData.status!=="finished"&&role==="host"){renderOnlineHost().catch(()=>toast("Gagal memuat kontrol host."));return}if(roomData.competition&&roomData.status!=="finished"&&(role==="display"||(role==="player"&&teamId))){renderOnlineViewer(roomData.competition).catch(()=>toast("Gagal memuat tampilan pertandingan."));return}if(role==="host")hostRender();else if(role==="display")displayRender();else if(role==="player"&&teamId)playerRender()}
 init();
