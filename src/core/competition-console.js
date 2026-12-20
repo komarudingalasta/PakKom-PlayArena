@@ -1,5 +1,5 @@
 import {configureCompetition,hostActions} from "./competition-config.js";
-import {loadCompetition} from "./competition.js";
+import {loadCompetition,advanceCompetitionSync} from "./competition.js";
 import {reduceCompetitionRoom,projectCompetitionRoom} from "./competition-room.js";
 export async function mountCompetitionConsole(root,id,teams,options={}){
  const engine=await loadCompetition(id);
@@ -12,6 +12,18 @@ export async function mountCompetitionConsole(root,id,teams,options={}){
  const scores=el("ul","");
  for(const [team,score] of Object.entries(room.scores))scores.append(el("li",team+": "+score));
  root.append(scores);
+ if(p.view.winner)root.append(el("h3","Juara: "+p.view.winner));
+ if(id==="speed-quiz"&&s.phase==="open"){
+ root.append(el("p","Jawaban masuk: "+p.view.answered+" / "+teams.length));
+ for(const team of teams.filter(t=>!Object.hasOwn(s.answers,t))){
+ const label=el("label",team+" · Simulasi peserta");
+ const input=el("input","");input.maxLength=512;input.placeholder="Jawaban";
+ const submit=el("button","Kirim "+team);submit.type="button";
+ submit.onclick=()=>{const session=advanceCompetitionSync(engine,room.session,{game:id,sessionRevision:room.session.revision,turn:s.turn,type:"answer",answer:input.value},{uid:team,hostUid:room.hostUid,now:Date.now()});if(session){room={...room,session};render()}else input.setCustomValidity("Jawaban kosong atau waktu habis");input.reportValidity()};
+ input.oninput=()=>input.setCustomValidity("");
+ label.append(input,submit);root.append(label);
+ }
+ }
  const button=(label,type,extra={})=>{
  const b=el("button",label);b.type="button";
  b.onclick=()=>{const action={game:id,sessionRevision:room.session.revision,turn:s.turn,revision:s.revision,type,...extra};const next=reduceCompetitionRoom(engine,room,action,{uid:"local-host",now:Date.now()});if(next){room=next;render()}};
