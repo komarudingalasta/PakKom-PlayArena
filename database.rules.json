@@ -55,6 +55,21 @@
         "$other": {
           ".validate": false
         },
+        "competition": {
+          ".validate": "newData.hasChildren(['game','revision','payload']) && newData.child('game').isString() && newData.child('revision').isNumber() && newData.child('revision').val() >= 0 && newData.child('revision').val() % 1 === 0 && newData.child('payload').isString() && newData.child('payload').val().length <= 65536 && (!data.exists() || (newData.child('game').val() === data.child('game').val() && newData.child('revision').val() > data.child('revision').val()))",
+          "game": {
+            ".validate": true
+          },
+          "revision": {
+            ".validate": true
+          },
+          "payload": {
+            ".validate": true
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
         "teams": {
           "$id": {
             ".write": "auth != null && auth.uid === $id && !data.exists() && newData.exists() && data.parent().parent().child('locked').val() === false && data.parent().parent().child('status').val() !== 'finished' && newData.child('ownerUid').val() === auth.uid && newData.child('score').val() === 0 && newData.child('stats/buzzes').val() === 0 && newData.child('stats/correct').val() === 0 && newData.child('stats/wrong').val() === 0 && root.child('rooms').child($code).child('indexedJoin').val() === true && root.child('rooms').child($code).child('hostUid').val() !== auth.uid && !root.child('rooms').child($code).child('expelled').child(auth.uid).exists() && !(root.child('viewers').child($code).child(auth.uid).val() === true) && !data.parent().parent().child('slots').child(newData.child('slot').val()+'').exists()",
