@@ -3,7 +3,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/12.3.0/firebas
 import { getAuth, signInAnonymously, onAuthStateChanged, setPersistence, inMemoryPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-auth.js";
 import { getDatabase, ref, get, set, update, push, onValue, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-database.js";
 import { firebaseConfig } from "./firebase-config.js";
-import {loadGame} from "./src/core/registry.js";
+import {loadGame,listGames} from "./src/core/registry.js";
 import {openProjector,closeProjectors,requestDisplay,isDisplay} from "./src/core/projector.js";
 import {reserveTeam,readSession,validCode,secondsLeft,openBell} from "./src/core/room.js";
 import {beep,stopAudioQueue,announceWinner,announceFeedback,announceRebuzz,announceOpen,announceCancel} from "./src/core/audio.js";
@@ -157,7 +157,7 @@ function home(){
         <i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i>
       </div>
     </section>
-    <section class="pearl-arenas" aria-label="Arena permainan"><h2>Pilih arena</h2><div class="pearl-track"><div class="pearl-arena active"><b>Competition</b><small>Buzzer Battle tersedia</small></div><div class="pearl-arena"><b>Live Quiz</b><small>Segera hadir</small></div><div class="pearl-arena"><b>Game Show</b><small>Segera hadir</small></div><div class="pearl-arena"><b>Educational</b><small>Segera hadir</small></div><div class="pearl-arena"><b>Engagement</b><small>Segera hadir</small></div></div></section>
+    <section class="pearl-arenas" aria-label="Arena permainan"><h2>Pilih arena</h2><div class="pearl-track"><div class="pearl-arena active" id="competitionArena" role="button" tabindex="0"><b>Competition</b><small>Buzzer Battle tersedia</small></div><div class="pearl-arena"><b>Live Quiz</b><small>Segera hadir</small></div><div class="pearl-arena"><b>Game Show</b><small>Segera hadir</small></div><div class="pearl-arena"><b>Educational</b><small>Segera hadir</small></div><div class="pearl-arena"><b>Engagement</b><small>Segera hadir</small></div></div></section>
     <button id="make" class="host-cta">
       <span class="host-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v3a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v1a4 4 0 0 0 4 4M16 6h3v1a4 4 0 0 1-4 4M12 11v4M9 19h6M10 15h4"/><path d="M19 15v6M16 18h6"/></svg></span>
       <span class="host-text"><b>Buat Kompetisi</b><small>Buat room sebagai host<br>dan kendalikan pertandingan.</small></span>
@@ -171,9 +171,17 @@ function home(){
     <section class="home-tagline"><span class="tag-bell" aria-hidden="true"><i></i></span><div><b>Bel cerdas cermat.</b><small>Siapa cepat, dia menjawab.</small></div></section>
   </main>`;
   $("#make").onclick=makePage;
+  $("#competitionArena").onclick=competitionPage;
+  $("#competitionArena").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();competitionPage()}};
   const goJoin=()=>{room=$("#homeCode").value.trim().toUpperCase();checkRoom(false)};
   $("#homeJoin").onclick=goJoin;
   $("#homeCode").onkeydown=e=>{if(e.key==="Enter")goJoin()};
+}
+function competitionPage(){
+ const games=listGames({family:"competition"});
+ appEl.innerHTML=`<section class="pearl-home pearl-selection"><button id="arenaBack" class="back-circle" aria-label="Kembali">←</button><div class="pearl-selection-hero"><small>CHOOSE YOUR CHALLENGE</small><h1>Competition Arena</h1><p>Enam cara berbeda untuk menjadi juara.</p></div><div class="pearl-game-grid">${games.map((g,i)=>`<button class="pearl-game" data-game="${g.id}" ${g.available?'':'disabled'}><span class="pearl-game-number">0${i+1}</span><b>${g.name}</b><small>${g.available?'Siap dimainkan':'Dalam pengembangan'}</small></button>`).join("")}</div><p class="pearl-selection-note">Think. Buzz. Win.</p></section>`;
+ $("#arenaBack").onclick=home;
+ appEl.querySelector('[data-game="buzzer"]').onclick=makePage;
 }
 function makePage(){if(!user)return toast("Menunggu Firebase...");appEl.innerHTML=`<div class="wrap create-competition"><section class="create-head"><button id="back" class="back-circle" aria-label="Kembali">←</button><div><b>PakKom QuizBuzz</b><small>BUAT ROOM BARU</small></div></section><section class="create-intro"><span>IDENTITAS PERTANDINGAN</span><h1>Siapkan kompetisimu.</h1><p>Berikan nama kompetisi sebelum tim bergabung.</p></section><section class="create-form"><label class="title-field">Nama Kompetisi <em>*</em><input id="ctitle" maxlength="50" placeholder="Contoh: Math Challenge 2026" autocomplete="off"></label><div class="competition-preview"><small>PREVIEW KOMPETISI</small><div class="preview-screen"><span>PAKKOM QUIZBUZZ</span><h2 id="titlePreview">NAMA KOMPETISI</h2><div><b id="roundPreview">Babak 1</b><i>SIAP</i></div></div></div><div class="create-grid"><label>Nama Babak<input id="rn" value="Babak 1" maxlength="30"></label><label>Maksimal Tim<input id="max" type="number" min="2" max="50" value="5"></label></div><label>Mode Pertandingan<select id="mode"><option value="classic">Klasik</option><option value="nominus">Tanpa Minus</option><option value="elimination">Eliminasi</option><option value="final">Final Round ×2</option></select></label><div class="score-setup"><label>Jawaban Benar<input id="yes" type="number" value="10"></label><label>Jawaban Salah<input id="no" type="number" value="5"></label></div><button id="go" class="create-room-btn"><span>BUAT ROOM</span><b>→</b></button><p class="create-note">Kode room dibuat otomatis dan siap dibagikan.</p></section></div>`;const sync=()=>{$("#titlePreview").textContent=$("#ctitle").value.trim().toUpperCase()||"NAMA KOMPETISI";$("#roundPreview").textContent=$("#rn").value.trim()||"Babak 1"};$("#ctitle").oninput=sync;$("#rn").oninput=sync;$("#go").onclick=createRoom;$("#back").onclick=home}
 async function createRoom(){
