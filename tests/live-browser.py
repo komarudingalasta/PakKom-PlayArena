@@ -245,7 +245,7 @@ def exercise(browser):
         expect(h.locator('#lock')).to_have_text('Buka Room')
         h.get_by_label('Jenis pertandingan online').select_option(game)
         h.get_by_role('button', name='Mulai permainan pilihan').click()
-        expect(projector.locator('.pearl-live-display')).to_contain_text(game)
+        expect(projector.locator('.pearl-live-display h2')).to_have_text({'round-robin':'Round Robin','throwing-question':'Throwing Question','jeopardy':'Jeopardy','elimination-quiz':'Elimination Quiz'}[game])
         if game == 'jeopardy':
             h.get_by_role('button', name='Matematika · 100', exact=True).click()
         else:
