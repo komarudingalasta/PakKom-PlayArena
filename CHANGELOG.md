@@ -1,0 +1,16 @@
+# Changelog
+
+## V6.0 Competition Suite — unreleased
+- Rename PakKom QuizBuzz to PakKom PlayArena; Electric Pearl visual identity.
+- Six competition modes: Buzzer Battle, Round Robin, Throwing Question, Speed Quiz, Jeopardy and Elimination Quiz.
+- Game selection, host controls, synchronized participant and projector displays, final leaderboard and podium.
+- Revision-protected scoring and finalization; shared winners on score ties; elimination winner determined by survival.
+- Speed Quiz server-timestamp submissions and private answers.
+- Reconnect, PWA cache updates and GitHub Pages subpath validation.
+- Expanded emulator security, concurrency, multiplayer and responsive browser regression coverage.
+- Coordinated database rules update required; see docs/RULES-V6.md and docs/RELEASE_GATE.md.
+- Physical device verification and production approval pending. No production deployment.
+
+## V5.9 Modular Foundation
+- Modular game registry, legacy buzzer lifecycle, room security and automated quality gates.
+- Production baseline 56110913d8fa2016a6a974971a848139a3dbf894.
