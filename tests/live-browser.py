@@ -184,6 +184,38 @@ def exercise(browser):
     assert second.locator('#buzz').count() == 0
     second.reload()
     expect(second.locator('.podium')).to_be_visible()
+    # New room: exercise online speed quiz with real RTDB SDK and rules.
+    h = client('speedhost')
+    h.click('#make')
+    h.fill('#ctitle', 'Speed Challenge')
+    h.click('#go')
+    speed_code = h.inner_text('.room-title strong')
+    a = client('speedalpha')
+    b = client('speedbeta')
+    for page, name in [(a, 'Alpha'), (b, 'Beta')]:
+        page.goto(URL + '?room=' + speed_code)
+        page.fill('#name', name)
+        page.click('#go')
+        expect(page.locator('.score')).to_have_text('0 poin')
+    expect(h.locator('.team-card')).to_have_count(2)
+    h.click('#lock')
+    expect(h.locator('#lock')).to_have_text('Buka Room')
+    h.get_by_label('Jenis pertandingan online').select_option('speed-quiz')
+    h.get_by_role('button', name='Mulai permainan pilihan').click()
+    h.get_by_role('button', name='Buka soal', exact=True).click()
+    for page, answer in [(a, '42'), (b, '41')]:
+        page.get_by_placeholder('Jawaban Anda').fill(answer)
+        page.get_by_role('button', name='Kirim jawaban').click()
+        expect(page.get_by_role('status')).to_have_text('Jawaban diterima.')
+    a.reload()
+    expect(a.get_by_role('status')).to_have_text('Jawaban sudah diterima.')
+    h.get_by_role('button', name='Tutup soal').click()
+    h.get_by_placeholder('Kunci jawaban').fill('42')
+    h.get_by_role('button', name='Selesaikan penilaian').click()
+    expect(a.locator('.pearl-own-score')).to_contain_text('15')
+    expect(b.locator('.pearl-own-score')).to_contain_text('-5')
+    h.get_by_role('button', name='Soal berikutnya').click()
+    expect(h.get_by_role('button', name='Buka soal', exact=True)).to_be_visible()
     assert not errors, errors
 
 
