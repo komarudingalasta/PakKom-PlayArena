@@ -42,6 +42,22 @@ jobs:
         run: python tests/pwa.py
       - name: Offline browser regression
         run: python tests/browser.py
+  cross-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [webkit, firefox]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Responsive offline regression
+        run: python tests/browser.py ${{ matrix.browser }}
   security:
     runs-on: ubuntu-latest
     timeout-minutes: 15
