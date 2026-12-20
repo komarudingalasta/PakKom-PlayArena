@@ -4,16 +4,26 @@ import {reduceCompetitionRoom,projectCompetitionRoom} from "./competition-room.j
 export async function commitHostAction({transaction,code,game,action,uid,now}){
  if(typeof code!=="string"||!/^[A-Z0-9]{6}$/.test(code)||!uid||!Number.isFinite(now))return;
  const engine=await loadCompetition(game);
- const result=await transaction("privateGames/"+code,current=>{
- if(current?.session?.id!==game)return;
- return reduceCompetitionRoom(engine,current,action,{uid,now});
+ const result=await transaction("privateGames/"+code+"/competition",current=>{
+ const record=decodePrivateRecord(current);
+ if(record?.session?.id!==game)return;
+ const next=reduceCompetitionRoom(engine,record,action,{uid,now});
+ if(next)return encodePrivateRecord(next);
  });
  if(!result?.committed)return;
- return projectCompetitionRoom(engine,result.snapshot.val());
+ return projectCompetitionRoom(engine,decodePrivateRecord(result.snapshot.val()));
 }
 // Public projection must be published separately with monotonic revision checks.
 // Speed answer timing cannot be trusted from existing string-only submissions.
 export function submissionPath(code,game,turn,uid){
  if(!/^[A-Z0-9]{6}$/.test(code)||game!=="speed-quiz"||!Number.isSafeInteger(turn)||turn<1||typeof uid!=="string"||!uid||/[.#$\\[\\]\\/]/.test(uid))throw new Error("Invalid submission address");
  return "submissions/"+code+"/"+game+"/"+turn+"/"+uid;
+}
+
+// RTDB drops empty arrays/maps and null children. Encode the private engine record
+// as one JSON string so round state survives reload and transaction retries.
+export function encodePrivateRecord(record){return JSON.stringify(record)}
+export function decodePrivateRecord(value){
+ if(typeof value!=="string")return;
+ try{const record=JSON.parse(value);if(record?.session&&record?.scores&&record?.round)return record}catch{}
 }
