@@ -20,19 +20,27 @@ export async function createCompetition(id,config){
  return {id,state,revision:0};
 }
 export async function advanceCompetition(session,action,context){
+ if(!session)return;
+ return advanceCompetitionSync(await loadCompetition(session.id),session,action,context);
+}
+export function advanceCompetitionSync(engine,session,action,context){
  if(!session||!action||action.game!==session.id||action.sessionRevision!==session.revision)return;
- const engine=await loadCompetition(session.id);
+ if(session.id==="speed-quiz"&&action.type==="next"&&session.settledTurn!==session.state.turn)return;
  const state=engine.transition(session.state,action,context);
  if(state)return {...session,state,revision:session.revision+1};
 }
 export async function competitionView(session){
  const engine=await loadCompetition(session.id);
- return {id:session.id,revision:session.revision,...engine.publicState(session.state)};
+ return {...engine.publicState(session.state),id:session.id,revision:session.revision};
 }
 
 /* Host-authorized turn scoring; return a single immutable session + score update.
    Persist only through an atomic host transaction; never expose session.state publicly. */
 export async function judgeCompetition(session,action,context,scores,round){
+ if(!session)return;
+ return judgeCompetitionSync(await loadCompetition(session.id),session,action,context,scores,round);
+}
+export function judgeCompetitionSync(engine,session,action,context,scores,round){
  if(!context?.hostUid||context.uid!==context.hostUid||action?.type!=="judge"||typeof action.correct!=="boolean")return;
  if(!["round-robin","throwing-question","jeopardy"].includes(session?.id))return;
  const s=session.state;
@@ -43,7 +51,7 @@ export async function judgeCompetition(session,action,context,scores,round){
  const points=pointsFor(cell?{...round,correct:cell.points,wrong:cell.points}:round,action.correct);
  const after=scoreAfter(scores[team],points);
  if(after===undefined)return;
- const next=await advanceCompetition(session,action,context);
+ const next=advanceCompetitionSync(engine,session,action,context);
  if(!next)return;
  return {session:next,scores:{...scores,[team]:after},decision:{team,points,turn:s.turn,revision:next.revision}};
 }
