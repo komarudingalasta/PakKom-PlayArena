@@ -32,7 +32,16 @@
           "$uid": {
             ".read": "auth != null && auth.uid === $uid",
             ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists() && root.child('rooms').child($code).child('teams').child(auth.uid).child('ownerUid').val() === auth.uid && root.child('rooms').child($code).child('status').val() !== 'finished' && root.child('windows').child($code).child('game').val() === $game && root.child('windows').child($code).child('turn').val() === $turn && root.child('windows').child($code).child('until').val() >= now",
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 512"
+            ".validate": "($game !== 'speed-quiz' && newData.isString() && newData.val().length > 0 && newData.val().length <= 512) || ($game === 'speed-quiz' && newData.hasChildren(['answer','at']) && newData.child('answer').isString() && newData.child('answer').val().length > 0 && newData.child('answer').val().length <= 512 && newData.child('at').isNumber() && newData.child('at').val() === now)",
+            "answer": {
+              ".validate": "$game === 'speed-quiz'"
+            },
+            "at": {
+              ".validate": "$game === 'speed-quiz'"
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         }
       }
