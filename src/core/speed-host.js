@@ -8,6 +8,7 @@ export async function dispatchSpeedHost({read,write,transaction,code,uid,action,
  const record=decodePrivateRecord(await read(path));
  if(record?.hostUid!==uid||record.session.id!==action.game||record.session.revision!==action.sessionRevision||record.session.state.turn!==action.turn)return;
  if(action.type==="settle"){
+ if(record.session.state.phase!=="evaluated"||record.session.settledTurn===action.turn)return;
  await write(window,null);
  const submissions=await read("submissions/"+code+"/speed-quiz/"+action.turn);
  const engine=await loadCompetition(action.game);

@@ -1,3 +1,4 @@
+import {competitionIds,loadCompetition} from "./competition.js";
 const families = Object.freeze({
   competition: ["Buzzer Battle", "Round Robin", "Throwing Question", "Speed Quiz", "Jeopardy", "Elimination Quiz"],
   "live-quiz": ["Multiple Choice", "True or False", "Multiple Answer", "Short Answer", "Matching Quiz", "Ordering Quiz"],
@@ -6,6 +7,9 @@ const families = Object.freeze({
   engagement: ["Live Polling", "Word Cloud", "Lucky Draw", "Random Picker", "Ranking Challenge", "Scavenger Hunt"]
 });
 const implementations = Object.freeze({
+  ...Object.fromEntries(competitionIds.map(id=>[id,{
+    load:()=>loadCompetition(id),required:["transition","publicState","createState"]
+  }])),
   buzzer: Object.freeze({
     load: () => import("../games/competition/buzzer.js"),
     required: Object.freeze(["claim", "judgeRoom", "undoRoom"])

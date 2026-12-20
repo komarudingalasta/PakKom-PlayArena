@@ -3,8 +3,8 @@ import {encodePrivateRecord,decodePrivateRecord,syncPublicCompetition} from "./c
 export async function initializeOnlineCompetition({read,transaction,code,uid,game,options}){
  if(typeof code!=="string"||!/^[A-Z0-9]{6}$/.test(code)||!uid)return;
  const room=await read("rooms/"+code);
- if(!room||room.hostUid!==uid||room.status==="finished"||room.locked!==true||room.buzzer?.open)return;
- const teams=Object.entries(room.teams??{}).filter(([id,t])=>t.ownerUid===id&&!room.expelled?.[id]).map(([id])=>id);
+ if(!room||(room.game&&room.game!==game)||room.hostUid!==uid||room.status==="finished"||room.locked!==true||room.buzzer?.open)return;
+ const teams=Object.entries(room.teams??{}).sort(([a,x],[b,y])=>(x.joinedAt??0)-(y.joinedAt??0)||a.localeCompare(b)).filter(([id,t])=>t.ownerUid===id&&!room.expelled?.[id]).map(([id])=>id);
  if(teams.length<2)return;
  const session=await configureCompetition(game,teams,options);
  if(!session)return;

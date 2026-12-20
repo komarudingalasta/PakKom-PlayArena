@@ -4,15 +4,18 @@ import { getAuth, signInAnonymously, onAuthStateChanged, setPersistence, inMemor
 import { getDatabase, ref, get, set, update, push, onValue, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-database.js";
 import { firebaseConfig } from "./firebase-config.js";
 import {loadGame,listGames} from "./src/core/registry.js";
-import {openProjector,closeProjectors,requestDisplay,isDisplay} from "./src/core/projector.js";
+import {resumeProjectors,openProjector,closeProjectors,requestDisplay,isDisplay} from "./src/core/projector.js";
 import {reserveTeam,readSession,validCode,secondsLeft,openBell} from "./src/core/room.js";
 import {beep,stopAudioQueue,announceWinner,announceFeedback,announceRebuzz,announceOpen,announceCancel} from "./src/core/audio.js";
 
+let connected=false, speedTimer, selectedGame="buzzer";
+const gameTitle=id=>listGames({family:"competition"}).find(g=>g.id===id)?.name??"Buzzer Battle";
 let engine, offset=0, rebuzzTimer, roomGeneration=0;
 const now=()=>Date.now()+offset;
 const transaction=(path,change)=>runTransaction(ref(db,path),change,{applyLocally:false});
 function disconnectRoom(){
   roomGeneration++;
+  clearTimeout(speedTimer);
   unsub?.();
   unsub=null;
   clearTimeout(countTimer);
@@ -86,12 +89,19 @@ function clearHostSession(){try{localStorage.removeItem("pq_host")}catch{}}
 function exitToHome(kind){if(kind==="host")closeProjectors();disconnectRoom();if(kind==="host")clearHostSession();else clearSession();role=null;room=null;teamId=null;teamName="";roomData=null;history.replaceState({},"",location.pathname);home()}
 async function init(){
  if(!configured){net("● PERLU FIREBASE");home();toast("Isi firebase-config.js terlebih dahulu.");return}
- try{fb=isDisplay?initializeApp(firebaseConfig,"projector"):initializeApp(firebaseConfig);auth=getAuth(fb);db=getDatabase(fb);net("● AUTENTIKASI...");await setPersistence(auth,isDisplay?inMemoryPersistence:browserLocalPersistence);await signInAnonymously(auth);onValue(ref(db,".info/connected"),snap=>net(snap.val()===true?"● ONLINE":"● MENGHUBUNGKAN..."));onAuthStateChanged(auth,u=>{user=u;if(u){route()}})}catch(e){console.error(e);net("● ERROR");home();toast("Firebase belum tersambung: "+e.message)}
+ try{fb=isDisplay?initializeApp(firebaseConfig,"projector"):initializeApp(firebaseConfig);auth=getAuth(fb);db=getDatabase(fb);net("● AUTENTIKASI...");await setPersistence(auth,isDisplay?inMemoryPersistence:browserLocalPersistence);await signInAnonymously(auth);onValue(ref(db,".info/connected"),snap=>{
+  const previously=connected;
+  connected=snap.val()===true;
+  net(connected?"● ONLINE":"● MENGHUBUNGKAN...");
+  document.querySelectorAll(".connected,.v56-online").forEach(n=>n.textContent=connected?"● Terhubung":"● Terputus");
+  if(!previously&&connected&&roomData&&role==="host")recoverHost();
+ });onAuthStateChanged(auth,u=>{user=u;if(u){route()}})}catch(e){console.error(e);net("● ERROR");home();toast("Firebase belum tersambung: "+e.message)}
 }
 async function watchRoom(){
   disconnectRoom();
   const code=room, generation=roomGeneration;
-  try{engine=await loadGame()}catch{if(generation!==roomGeneration)return;home();toast("Modul gagal dimuat. Muat ulang halaman.");return}
+  engine=null;
+  if(role==="host")resumeProjectors(db,code);
   if(generation!==roomGeneration || code!==room || unsub)return;
   let oldWinner=null,oldFeedbackAt=null,oldOpen=false;
   const stopClock=onValue(ref(db,".info/serverTimeOffset"),snap=>{
@@ -99,10 +109,14 @@ async function watchRoom(){
     offset=Number(snap.val())||0;
     if(roomData?.buzzer?.countdown)syncClock();
   });
+  let first=true;
   const stopRoom=onValue(ref(db,`rooms/${code}`),snap=>{
     if(generation!==roomGeneration)return;
     const prevWinner=oldWinner,prevFeedback=oldFeedbackAt,prevOpen=oldOpen;
     roomData=snap.val();
+    if(roomData && (!roomData.game||roomData.game==="buzzer")&&!engine){
+      loadGame().then(module=>{if(generation===roomGeneration)engine=module}).catch(()=>toast("Gagal memuat bel."));
+    }
     const b=roomData?.buzzer;
     if(b?.winnerTeamId)b.winnerElapsed=Math.max(0,b.wonAt-b.openedAt);
     if(!roomData || (role==="player" && roomData.teams?.[teamId]?.ownerUid!==user.uid)
@@ -114,6 +128,8 @@ async function watchRoom(){
     oldWinner=roomData.buzzer?.winnerTeamId||null;oldFeedbackAt=roomData.feedback?.at||null;oldOpen=roomData.buzzer?.open===true;if((role==="host"||role==="display")&&oldWinner&&oldWinner!==prevWinner){let t=roomData.teams?.[oldWinner];if(t){clearTimeout(rebuzzTimer);announceWinner(t)}}if((role==="host"||role==="display")&&oldFeedbackAt&&oldFeedbackAt!==prevFeedback)announceFeedback(roomData.feedback);if((role==="host"||role==="display")&&oldOpen&&!prevOpen&&!oldWinner)announceOpen();
     syncClock();
     render();
+    if(first&&role==="host"&&!roomData.competition&&roomData.locked)recoverHost();
+    first=false;
   },()=>{
     if(generation!==roomGeneration)return;
     disconnectRoom();
@@ -170,7 +186,7 @@ function home(){
     </section>
     <section class="home-tagline"><span class="tag-bell" aria-hidden="true"><i></i></span><div><b>Bel cerdas cermat.</b><small>Siapa cepat, dia menjawab.</small></div></section>
   </main>`;
-  $("#make").onclick=makePage;
+  $("#make").onclick=()=>makePage("buzzer");
   $("#competitionArena").onclick=competitionPage;
   $("#competitionArena").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();competitionPage()}};
   const goJoin=()=>{room=$("#homeCode").value.trim().toUpperCase();checkRoom(false)};
@@ -182,7 +198,7 @@ function competitionPage(){
  appEl.innerHTML=`<section class="pearl-home pearl-selection"><button id="arenaBack" class="back-circle" aria-label="Kembali">←</button><div class="pearl-selection-hero"><small>CHOOSE YOUR CHALLENGE</small><h1>Competition Arena</h1><p>Enam cara berbeda untuk menjadi juara.</p></div><div class="pearl-game-grid">${games.map((g,i)=>`<button class="pearl-game" data-game="${g.id}" ${g.available?'':'disabled'}><span class="pearl-game-number">0${i+1}</span><b>${g.name}</b><small>${g.available?'Siap dimainkan':'Dalam pengembangan'}</small></button>`).join("")}</div><p class="pearl-selection-note">Think. Play. Win.</p></section>`;
  const lab=document.createElement("button");lab.id="competitionLab";lab.className="pearl-lab";lab.textContent="Laboratorium permainan · Simulasi lokal";appEl.querySelector(".pearl-selection").append(lab);lab.onclick=competitionLab;
  $("#arenaBack").onclick=home;
- appEl.querySelector('[data-game="buzzer"]').onclick=makePage;
+ for(const button of appEl.querySelectorAll("[data-game]"))button.onclick=()=>makePage(button.dataset.game);
 }
 function competitionLab(){
  appEl.innerHTML='<section class="pearl-home pearl-selection"><button id="labBack" class="back-circle" aria-label="Kembali">←</button><div class="pearl-selection-hero"><h1>Competition Lab</h1><p>Simulasi lokal, tanpa Firebase.</p></div><label>Permainan<select id="labGame"></select></label><label>Jumlah tim<input id="labTeams" type="number" min="2" max="50" value="3"></label><button id="labStart">Mulai simulasi</button><div id="labConsole" class="pearl-console"></div></section>';
@@ -195,12 +211,27 @@ function competitionLab(){
  try{const {mountCompetitionConsole}=await import("./src/core/competition-console.js");if(root.isConnected)await mountCompetitionConsole(root,id,Array.from({length:n},(_,i)=>"Tim "+(i+1)))}catch(e){if(root.isConnected)root.textContent="Simulasi gagal: "+e.message}
  };
 }
-function makePage(){if(!user)return toast("Menunggu Firebase...");appEl.innerHTML=`<div class="wrap create-competition"><section class="create-head"><button id="back" class="back-circle" aria-label="Kembali">←</button><div><b>PakKom PlayArena</b><small>BUAT ROOM BARU</small></div></section><section class="create-intro"><span>IDENTITAS PERTANDINGAN</span><h1>Siapkan kompetisimu.</h1><p>Berikan nama kompetisi sebelum tim bergabung.</p></section><section class="create-form"><label class="title-field">Nama Kompetisi <em>*</em><input id="ctitle" maxlength="50" placeholder="Contoh: Math Challenge 2026" autocomplete="off"></label><div class="competition-preview"><small>PREVIEW KOMPETISI</small><div class="preview-screen"><span>PAKKOM PLAYARENA</span><h2 id="titlePreview">NAMA KOMPETISI</h2><div><b id="roundPreview">Babak 1</b><i>SIAP</i></div></div></div><div class="create-grid"><label>Nama Babak<input id="rn" value="Babak 1" maxlength="30"></label><label>Maksimal Tim<input id="max" type="number" min="2" max="50" value="5"></label></div><label>Mode Pertandingan<select id="mode"><option value="classic">Klasik</option><option value="nominus">Tanpa Minus</option><option value="elimination">Eliminasi</option><option value="final">Final Round ×2</option></select></label><div class="score-setup"><label>Jawaban Benar<input id="yes" type="number" value="10"></label><label>Jawaban Salah<input id="no" type="number" value="5"></label></div><button id="go" class="create-room-btn"><span>BUAT ROOM</span><b>→</b></button><p class="create-note">Kode room dibuat otomatis dan siap dibagikan.</p></section></div>`;const sync=()=>{$("#titlePreview").textContent=$("#ctitle").value.trim().toUpperCase()||"NAMA KOMPETISI";$("#roundPreview").textContent=$("#rn").value.trim()||"Babak 1"};$("#ctitle").oninput=sync;$("#rn").oninput=sync;$("#go").onclick=createRoom;$("#back").onclick=home}
+function makePage(game="buzzer"){selectedGame=game;if(!user)return toast("Menunggu Firebase...");appEl.innerHTML=`<div class="wrap create-competition"><section class="create-head"><button id="back" class="back-circle" aria-label="Kembali">←</button><div><b>PakKom PlayArena</b><small>${gameTitle(game)}</small></div></section><section class="create-intro"><span>IDENTITAS PERTANDINGAN</span><h1>Siapkan kompetisimu.</h1><p>Berikan nama kompetisi sebelum tim bergabung.</p></section><section class="create-form"><label class="title-field">Nama Kompetisi <em>*</em><input id="ctitle" maxlength="50" placeholder="Contoh: Math Challenge 2026" autocomplete="off"></label><div class="competition-preview"><small>PREVIEW KOMPETISI</small><div class="preview-screen"><span>PAKKOM PLAYARENA</span><h2 id="titlePreview">NAMA KOMPETISI</h2><div><b id="roundPreview">Babak 1</b><i>SIAP</i></div></div></div><div class="create-grid"><label>Nama Babak<input id="rn" value="Babak 1" maxlength="30"></label><label>Maksimal Tim<input id="max" type="number" min="2" max="50" value="5"></label></div><label>Mode Pertandingan<select id="mode"><option value="classic">Klasik</option><option value="nominus">Tanpa Minus</option><option value="elimination">Eliminasi</option><option value="final">Final Round ×2</option></select></label><div class="score-setup"><label>Jawaban Benar<input id="yes" type="number" value="10"></label><label>Jawaban Salah<input id="no" type="number" value="5"></label></div>${game==="speed-quiz"?'<label>Durasi tiap soal (detik)<input id="duration" type="number" min="5" max="120" value="20"></label>':""}
+${game==="jeopardy"?'<label>Kategori (pisahkan dengan koma)<input id="categories" value="Matematika, Sains, Umum"></label><label>Nilai soal<input id="values" value="100, 200, 300, 400"></label>':""}
+<button id="go" class="create-room-btn"><span>BUAT ROOM</span><b>→</b></button><p class="create-note">Kode room dibuat otomatis dan siap dibagikan.</p></section></div>`;const sync=()=>{$("#titlePreview").textContent=$("#ctitle").value.trim().toUpperCase()||"NAMA KOMPETISI";$("#roundPreview").textContent=$("#rn").value.trim()||"Babak 1"};if(game!=="buzzer")$("#mode").querySelector('[value=elimination]').remove();
+if(game==="elimination-quiz")$("#mode").parentElement.hidden=true;
+if(["jeopardy","elimination-quiz"].includes(game))$(".score-setup").remove();
+$("#ctitle").oninput=sync;$("#rn").oninput=sync;$("#go").onclick=createRoom;$("#back").onclick=home}
 async function createRoom(){
-  if(!user){ toast("Autentikasi belum siap. Tunggu sebentar lalu coba lagi."); net("● ONLINE"); return; }
+  if(!user){ toast("Autentikasi belum siap. Tunggu sebentar lalu coba lagi."); net(connected?"● ONLINE":"● MENGHUBUNGKAN..."); return; }
   const btn=$("#go");
   const max=Math.max(2,Math.min(50,Math.floor(+$("#max").value||5)));
-  const yes=+$("#yes").value||10, no=+$("#no").value||5;
+  const game=selectedGame,duration=Number($("#duration")?.value??20);
+  const yes=Number($("#yes")?.value??10),no=Number($("#no")?.value??5);
+  if(![yes,no].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=100000))return toast("Poin harus bilangan bulat 0–100.000.");
+  if(!Number.isInteger(duration)||duration<5||duration>120)return toast("Durasi harus 5–120 detik.");
+  const options={duration};
+  if(game==="jeopardy"){
+    options.categories=$("#categories").value.split(",").map(x=>x.trim());
+    options.values=$("#values").value.split(",").map(Number);
+    const {configurationFor}=await import("./src/core/competition-config.js");
+    try{configurationFor(game,["a","b"],options)}catch{return toast("Gunakan 1–6 kategori dan nilai unik yang valid.")}
+  }
   const title=$("#ctitle").value.trim();
   if(title.length>200)return toast("Nama kompetisi maksimal 200 karakter.");
   if(!title){ toast("Nama kompetisi wajib diisi."); $("#ctitle").focus(); return; }
@@ -211,17 +242,17 @@ async function createRoom(){
     for(let i=0;i<20;i++){
       const c=newCode(), round={number:1,name,correct:yes,wrong:no,mode};
       const result=await transaction(`rooms/${c}`,current=>current===null?{
-        title, indexedJoin:true, hostUid:user.uid, createdAt:serverTimestamp(), maxTeams:max,
+        title, game, duration, ...(game==="jeopardy"?{board:JSON.stringify(options)}:{}), indexedJoin:true, hostUid:user.uid, createdAt:serverTimestamp(), maxTeams:max,
         locked:false, status:"lobby", round, rounds:{r1:round},
         buzzer:{open:false,countdown:0,question:0}
       }:undefined);
       if(!result.committed)continue;
-      room=c; role="host"; storeHostSession(); net("● ONLINE"); watchRoom(); return;
+      room=c; role="host"; storeHostSession(); net(connected?"● ONLINE":"● MENGHUBUNGKAN..."); watchRoom(); return;
     }
     throw new Error("Tidak berhasil mendapatkan kode room unik.");
   }catch(e){
     console.error("createRoom",e);
-    net("● ONLINE");
+    net(connected?"● ONLINE":"● MENGHUBUNGKAN...");
     if(btn){btn.disabled=false;btn.textContent="Buat Room"}
     const msg=(e?.code==="PERMISSION_DENIED"||/permission/i.test(e?.message||""))
       ? "Akses ditolak Firebase. Hubungi administrator."
@@ -306,6 +337,7 @@ async function buzz(){
   const me=myTeam(), path=`rooms/${room}`, b=roomData.buzzer;
   if(!me || roomData.blocked?.[teamId] || !b.open || me.ownerUid!==user.uid)return;
   const intent={teamId,uid:user.uid,question:b.question,openedAt:b.openedAt,now:now()};
+  engine??=await loadGame();
   const result=await transaction(path+"/buzzer",current=>{
     const result=engine.claim(current,intent);
     if(!result)return;
@@ -316,6 +348,7 @@ async function buzz(){
 
 }
 async function judge(ok,rebuzz=false){
+  engine??=await loadGame();
   const w=winner(),path=`rooms/${room}`;
   if(!w)return;
   const intent={uid:user.uid,teamId:w.id,question:roomData.buzzer.question,
@@ -326,6 +359,7 @@ async function judge(ok,rebuzz=false){
 async function cancelBuzz(){let w=winner();if(!w)return toast("Belum ada buzz yang bisa dibatalkan.");let hk=push(ref(db,`rooms/${room}/history`)).key;let patch={};patch[`history/${hk}`]={type:"cancel_buzz",teamId:w.id,teamName:w.name,round:roomData.round.number,question:roomData.buzzer.question,at:Date.now()};patch[`buzzer/winnerTeamId`]=null;patch[`buzzer/winnerUid`]=null;patch[`buzzer/wonAt`]=null;patch[`teams/${w.id}/stats/buzzes`]=(w.stats?.buzzes||0)+1;patch[`buzzer/open`]=true;patch["buzzer/openedAt"]=serverTimestamp();await update(ref(db,`rooms/${room}`),patch);announceCancel();toast("Buzz dibatalkan. Bel dibuka kembali tanpa perubahan skor.")}
 async function cancelQuestion(){let q=roomData.buzzer?.question||0;if(!q)return toast("Belum ada soal aktif.");let hk=push(ref(db,`rooms/${room}/history`)).key;let patch={};patch[`history/${hk}`]={type:"cancel_question",round:roomData.round.number,question:q,at:Date.now()};patch[`buzzer/open`]=false;patch[`buzzer/winnerTeamId`]=null;patch[`buzzer/winnerUid`]=null;patch[`buzzer/wonAt`]=null;patch[`buzzer/countdown`]=0;patch.blocked=null;patch[`buzzer/cancelledQuestion`]=q;await update(ref(db,`rooms/${room}`),patch);toast(`Soal ${q} dibatalkan. Tidak ada skor yang berubah.`)}
 async function undo(){
+  engine??=await loadGame();
   const intent={uid:user.uid,historyKey:roomData.lastAction?.historyKey};
   const result=await transaction(`rooms/${room}`,data=>engine.undoRoom(data,intent));
   toast(result.committed?"Skor terakhir dibatalkan.":"Tidak ada skor yang bisa dibatalkan.");
@@ -362,7 +396,27 @@ function hostTeamGrid(){
 function hostRender(){
  let w=winner(),b=roomData.buzzer||{},ts=teams(),isLobby=(b.question||0)===0&&!b.open&&!b.countdown&&!w;
  if(roomData.status==="finished"){appEl.innerHTML=`<div class="wrap"><section class="card result-card">${podium()}<div class="buttons"><button id="homeEnd" class="danger-exit">Selesai & Keluar</button></div></section></div>`;$("#homeEnd").onclick=async()=>{if(await askConfirm({title:"Selesai dan keluar?",message:"Sesi pertandingan di perangkat ini akan ditutup.",confirmText:"Keluar",cancelText:"Tetap di Hasil",danger:true}))exitToHome("host")};return}
- if(isLobby){appEl.innerHTML=`<div class="competition-shell"><div class="competition-top"><div class="qb-logo">PakKom <span>PlayArena</span><small>${esc(roomData.title||"Kompetisi")}</small></div><div class="top-actions"><span class="connected">● Terhubung</span><button id="leaveHost" class="ghost-icon">Keluar</button></div></div><main class="lobby-layout"><section class="lobby-main"><div class="room-title"><span>Room</span><strong>${room}</strong></div><div class="join-url">Gabung dengan kode room atau scan QR</div><h3>${ts.length} tim sudah bergabung <small>Kapasitas: ${esc(roomData.maxTeams)} tim</small></h3><div class="team-cards">${ts.map((t,i)=>`<div class="team-card"><div class="animal-card">${teamMedia(t)}</div><b>${esc(t.name)}</b><button class="mini-kick" data-id="${esc(t.id)}" aria-label="Keluarkan tim">×</button></div>`).join("")||`<div class="empty-team">Menunggu tim bergabung…</div>`}</div><button id="startbuzz" class="big-start">▶ MULAI PERTANDINGAN</button><div class="lobby-tools"><button id="display" class="tool-btn">▣ Layar Proyektor</button><button id="lock" class="tool-btn">${roomData.locked?"Buka Room":"Kunci Room"}</button></div></section><aside class="qr-panel"><div id="qr" class="qr"></div><b>Scan untuk gabung</b><span>${room}</span></aside></main></div>`;loadQR();$("#display").onclick=()=>openProjector(db,room)||toast("Izinkan popup proyektor.");$("#lock").onclick=toggleLock;$("#startbuzz").onclick=countdown;const picker=document.createElement("select");picker.setAttribute("aria-label","Jenis pertandingan online");for(const [id,label] of [["","Pilih permainan online"],["round-robin","Round Robin"],["throwing-question","Throwing Question"],["speed-quiz","Speed Quiz"],["jeopardy","Jeopardy"],["elimination-quiz","Elimination Quiz"]]){const option=document.createElement("option");option.value=id;option.textContent=label;picker.append(option)}const launch=document.createElement("button");launch.textContent="Mulai permainan pilihan";launch.disabled=!roomData.locked||ts.length<2;const code=room,uid=user.uid,generation=roomGeneration;launch.onclick=async()=>{if(!picker.value||generation!==roomGeneration)return;launch.disabled=true;try{const {initializeOnlineCompetition}=await import("./src/core/competition-host.js");if(generation!==roomGeneration)return;const result=await initializeOnlineCompetition({read:readCompetitionPath,transaction,code,uid,game:picker.value});if(!result)throw Error("Room harus terkunci dan memiliki minimal dua tim.");}catch(e){toast(e.message);launch.disabled=false}};$("#startbuzz").after(picker,launch);document.querySelectorAll(".mini-kick").forEach(x=>x.onclick=()=>kick(x.dataset.id));$("#leaveHost").onclick=async()=>{if(await askConfirm({title:"Keluar dari room?",message:"Room tetap tersimpan, tetapi sesi host di perangkat ini akan ditutup.",confirmText:"Keluar",cancelText:"Batal",danger:true}))exitToHome("host")};return}
+ if(isLobby){appEl.innerHTML=`<div class="competition-shell"><div class="competition-top"><div class="qb-logo">PakKom <span>PlayArena</span><small>${esc(roomData.title||"Kompetisi")}</small></div><div class="top-actions"><span class="connected">● Terhubung</span><button id="leaveHost" class="ghost-icon">Keluar</button></div></div><main class="lobby-layout"><section class="lobby-main"><div class="room-title"><span>Room</span><strong>${room}</strong></div><div class="join-url">Gabung dengan kode room atau scan QR</div><h3>${ts.length} tim sudah bergabung <small>Kapasitas: ${esc(roomData.maxTeams)} tim</small></h3><div class="team-cards">${ts.map((t,i)=>`<div class="team-card"><div class="animal-card">${teamMedia(t)}</div><b>${esc(t.name)}</b><button class="mini-kick" data-id="${esc(t.id)}" aria-label="Keluarkan tim">×</button></div>`).join("")||`<div class="empty-team">Menunggu tim bergabung…</div>`}</div><button id="startbuzz" class="big-start">▶ MULAI PERTANDINGAN</button><div class="lobby-tools"><button id="display" class="tool-btn">▣ Layar Proyektor</button><button id="lock" class="tool-btn">${roomData.locked?"Buka Room":"Kunci Room"}</button></div></section><aside class="qr-panel"><div id="qr" class="qr"></div><b>Scan untuk gabung</b><span>${room}</span></aside></main></div>`;loadQR();$("#display").onclick=()=>openProjector(db,room)||toast("Izinkan popup proyektor.");$("#lock").onclick=toggleLock;const start=$("#startbuzz");
+ start.onclick=countdown;
+ if(roomData.game&&roomData.game!=="buzzer"){
+   const code=room,uid=user.uid,generation=roomGeneration,game=roomData.game;
+   start.textContent="Mulai "+gameTitle(game);
+   start.disabled=!roomData.locked||ts.length<2;
+   $(".join-url").textContent=start.disabled?"Minimal dua tim. Kunci room untuk mulai.":"Semua tim siap.";
+   start.onclick=async()=>{
+     if(generation!==roomGeneration||!connected)return toast("Tunggu koneksi server.");
+     start.disabled=true;
+     try{
+       const {initializeOnlineCompetition}=await import("./src/core/competition-host.js");
+       const options=roomData.board?JSON.parse(roomData.board):{duration:roomData.duration};
+       if(generation!==roomGeneration)return;
+       const result=await initializeOnlineCompetition({read:readCompetitionPath,transaction,code,uid,game,options});
+       if(!result)await recoverHost();
+     }catch{toast("Gagal memulai permainan. Periksa koneksi dan coba lagi.");await recoverHost()}
+     finally{start.disabled=false}
+   };
+ }
+ document.querySelectorAll(".mini-kick").forEach(x=>x.onclick=()=>kick(x.dataset.id));$("#leaveHost").onclick=async()=>{if(await askConfirm({title:"Keluar dari room?",message:"Room tetap tersimpan, tetapi sesi host di perangkat ini akan ditutup.",confirmText:"Keluar",cancelText:"Batal",danger:true}))exitToHome("host")};return}
  const status=b.countdown?`<span class="v56-status wait">${esc(b.countdown)}</span><h2>Bersiap…</h2><p>Bel akan terbuka otomatis.</p>`:b.open?`<span class="v56-status live">● BEL DIBUKA</span><h2>Menunggu tim…</h2><p>Tim tercepat akan tampil di panel sebelah.</p><button id="cancelquestion" class="v56-secondary">TUTUP BEL</button>`:`<span class="v56-status closed">▣ BEL DITUTUP</span><h2>Siap untuk rebutan berikutnya.</h2><p>${ts.length} tim terhubung dan menunggu.</p><button id="startbuzz" class="v56-open">▶ &nbsp; BUKA BEL</button>`;
  let fast=`<div class="v56-fasthead"><span>⚡ Tim Tercepat</span></div><div class="v56-emptyfast"><div>◌</div><b>Belum ada yang menekan.</b><small>Hasil tercepat akan muncul di sini.</small></div>`;
  if(w) fast=`<div class="v56-fasthead"><span>⚡ TERCEPAT</span><strong>${b.winnerElapsed!=null?(b.winnerElapsed/1000).toFixed(2):"0,00"} detik</strong></div><div class="v56-winner">${teamMedia(w)}<div><small>MENEKAN PERTAMA</small><h2>${esc(w.name)}</h2></div></div><div class="v56-decisions"><button id="correct" class="good">✓ <span>BENAR<small>+${esc(roomData.round.correct)} poin</small></span></button><button id="wrong" class="bad">× <span>SALAH<small>-${esc(roomData.round.wrong)} poin</small></span></button></div><div class="v56-inline"><button id="cancelbuzz">Batalkan Buzz</button><button id="wrongrebuzz">Salah & Buka Kembali</button></div>`;
@@ -388,22 +442,46 @@ async function renderOnlineViewer(record){
  const [{renderCompetitionDisplay},{readPublicRecord},{sendSpeedAnswer}]=await Promise.all([import("./src/core/competition-display.js"),import("./src/core/competition-public.js"),import("./src/core/speed-submissions.js")]);
  if(generation!==roomGeneration||room!==code||role!==viewerRole||roomData?.competition!==record)return;
  const root=document.createElement("div");root.className="wrap";
- renderCompetitionDisplay(root,record,{team:viewerRole==="player"?teamId:null,names:Object.fromEntries(Object.entries(roomData.teams??{}).map(([id,t])=>[id,t.name]))});
- if(viewerRole==="player"){
+ renderCompetitionDisplay(root,record,{team:viewerRole==="player"?teamId:null,title:roomData.title,projector:viewerRole==="display",names:Object.fromEntries(Object.entries(roomData.teams??{}).map(([id,t])=>[id,t.name]))});
  const p=readPublicRecord(record),uid=user.uid;
+ if(viewerRole==="player"){
  if(p?.game==="speed-quiz"&&p.view.phase==="open"&&teamId===uid){
  const input=document.createElement("input");input.placeholder="Jawaban Anda";input.maxLength=512;
  const send=document.createElement("button");send.textContent="Kirim jawaban";
  const status=document.createElement("p");status.setAttribute("role","status");
+ const key=code+"/"+uid+"/"+p.view.turn;
+ input.value=drafts.get(key)??"";
+ input.oninput=()=>drafts.set(key,input.value);
  const existing=await readCompetitionPath("submissions/"+code+"/speed-quiz/"+p.view.turn+"/"+uid);
  if(generation!==roomGeneration||roomData?.competition!==record)return;
- if(existing){input.disabled=send.disabled=true;status.textContent="Jawaban sudah diterima."}
- send.onclick=async()=>{if(generation!==roomGeneration||roomData?.competition!==record||now()>=p.view.until)return;send.disabled=true;try{await sendSpeedAnswer({write:(path,value)=>set(ref(db,path),value),serverTimestamp,code,turn:p.view.turn,uid,answer:input.value});input.disabled=true;status.textContent="Jawaban diterima."}catch(e){status.textContent="Jawaban gagal dikirim atau waktu habis.";send.disabled=false}};
- root.append(input,send,status);
+ if(existing){drafts.delete(key);input.disabled=send.disabled=true;status.textContent="Jawaban sudah diterima."}
+ send.onclick=async()=>{if(!connected)return toast("Tunggu koneksi server.");if(generation!==roomGeneration||roomData?.competition!==record||now()>=p.view.until)return;send.disabled=true;try{await sendSpeedAnswer({write:(path,value)=>set(ref(db,path),value),serverTimestamp,code,turn:p.view.turn,uid,answer:input.value});drafts.delete(key);input.disabled=true;status.textContent="Jawaban diterima."}catch(e){status.textContent="Jawaban gagal dikirim atau waktu habis.";send.disabled=false}};
+ const anchor=root.querySelector(".pearl-ranking-title");
+ (anchor?anchor.before.bind(anchor):root.append.bind(root))(input,send,status);
+ input.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)send.click()};
  }
  const exit=document.createElement("button");exit.textContent="Keluar";exit.onclick=()=>exitToHome("player");root.append(exit);
  }
  appEl.replaceChildren(root);
+ showTimer(root,p?.view);
+}
+const drafts=new Map();
+function showTimer(root,state){
+ clearTimeout(speedTimer);
+ if(state?.phase!=="open"||!state.until)return;
+ const timer=document.createElement("strong");timer.className="pearl-timer";
+ const phase=root.querySelector(".pearl-phase");
+ if(phase)phase.after(timer);else root.prepend(timer);
+ function tick(){
+   if(!root.isConnected)return;
+   const left=Math.max(0,state.until-now());
+   timer.textContent=left?Math.ceil(left/1000)+" detik":"Waktu habis";
+   if(left)speedTimer=setTimeout(tick,Math.min(left,250));
+   else for(const input of root.querySelectorAll('input[placeholder="Jawaban Anda"]')){
+     input.disabled=true;input.nextElementSibling.disabled=true;
+   }
+ }
+ tick();
 }
 const readCompetitionPath=async path=>(await get(ref(db,path))).val();
 async function renderOnlineHost(){
@@ -415,7 +493,8 @@ async function renderOnlineHost(){
  if(!record){toast("Sesi pertandingan tidak ditemukan.");return}
  const root=document.createElement("div");root.className="wrap";
  renderHostControls(root,record,{names:Object.fromEntries(Object.entries(roomData.teams??{}).map(([id,t])=>[id,t.name])),onProjector:()=>openProjector(db,code),onExit:()=>exitToHome("host"),dispatch:async action=>{
- if(roomGeneration!==generation||role!=="host"||room!==code)throw Error("Sesi telah berubah");
+ if(action.type==="finish"&&!await askConfirm({title:"Akhiri Pertandingan?",message:"Skor dan peringkat akhir akan dikunci.",confirmText:"Akhiri Pertandingan",danger:true}))return;
+ if(!connected||roomGeneration!==generation||role!=="host"||room!==code)throw Error("Periksa koneksi dan sesi.");
  if(action.game==="speed-quiz"){const {dispatchSpeedHost}=await import("./src/core/speed-host.js");const result=await dispatchSpeedHost({...args,write:(path,value)=>set(ref(db,path),value),action,now:now()});if(!result)throw Error("Aksi tidak berlaku atau revisi berubah");if(roomGeneration===generation)render();return}
  const result=await commitHostAction({...args,game:record.session.id,action,now:now()});
  if(!result)throw Error("Aksi tidak berlaku atau revisi berubah");
@@ -423,7 +502,55 @@ async function renderOnlineHost(){
  if(roomGeneration===generation)render();
  }});
  appEl.replaceChildren(root);
+ showTimer(root,record.session.state);
  if(record.session.revision>projection.revision){if(record.session.id==="speed-quiz"){const {recoverSpeedWindow}=await import("./src/core/speed-host.js");await recoverSpeedWindow({...args,write:(path,value)=>set(ref(db,path),value),now:now()});}else await syncPublicCompetition(args);}
 }
-function render(){if(!roomData)return;if(roomData.competition&&roomData.status!=="finished"&&role==="host"){renderOnlineHost().catch(()=>toast("Gagal memuat kontrol host."));return}if(roomData.competition&&roomData.status!=="finished"&&(role==="display"||(role==="player"&&teamId))){renderOnlineViewer(roomData.competition).catch(()=>toast("Gagal memuat tampilan pertandingan."));return}if(role==="host")hostRender();else if(role==="display")displayRender();else if(role==="player"&&teamId)playerRender()}
+async function recoverHost(){
+ const code=room,generation=roomGeneration,game=roomData?.game;
+ if(!connected||role!=="host"||!game||game==="buzzer"||!roomData.locked||roomData.status==="finished")return;
+ const args={code,uid:user.uid,transaction,read:readCompetitionPath};
+ try{
+   const {loadHostCompetition}=await import("./src/core/competition-host.js");
+   const record=await loadHostCompetition(args);
+   if(!record||generation!==roomGeneration)return;
+   if(game==="speed-quiz"){
+     const {recoverSpeedWindow}=await import("./src/core/speed-host.js");
+     await recoverSpeedWindow({...args,write:(path,value)=>set(ref(db,path),value),now:now()});
+   }else{
+     const {syncPublicCompetition}=await import("./src/core/competition-online.js");
+     await syncPublicCompetition(args);
+   }
+ }catch{if(generation===roomGeneration)toast("Sinkronisasi belum selesai. Muat ulang saat terhubung.")}
+}
+async function results(){
+ const data=roomData,generation=roomGeneration;
+ const [{renderResults},{readPublicRecord}]=await Promise.all([import("./src/core/results.js"),import("./src/core/competition-public.js")]);
+ if(roomData!==data||generation!==roomGeneration)return;
+ const projection=readPublicRecord(data.competition);
+ if(data.game&&data.game!=="buzzer"&&projection?.status!=="finished")throw Error("Hasil belum tersedia");
+ const scores=projection?.scores??Object.fromEntries(teams().map(t=>[t.id,t.score]));
+ const best=Math.max(...Object.values(scores));
+ const winners=projection?.view.winners??(projection?.view.winner?[projection.view.winner]:Object.keys(scores).filter(k=>scores[k]===best));
+ const root=document.createElement("div");root.className="wrap";
+ renderResults(root,{title:data.title,game:data.game??"buzzer",team:teamId,projector:role==="display",winners,scores,
+ names:Object.fromEntries(teams().map(t=>[t.id,t.name])),stats:Object.fromEntries(teams().map(t=>[t.id,t.stats])),eliminated:projection?.view.eliminated??[]});
+ if(role!=="display"){
+   const button=document.createElement("button");
+   button.id=role==="host"?"homeEnd":"playerEnd";button.textContent="Kembali ke Beranda";
+   button.onclick=async()=>{if(await askConfirm({title:"Kembali ke beranda?",message:"Sesi di perangkat ini akan ditutup."}))exitToHome(role)};
+   root.append(button);
+ }
+ appEl.replaceChildren(root);
+}
+function render(){
+ if(!roomData)return;
+ clearTimeout(speedTimer);
+ if(roomData.status==="finished"){results().catch(()=>toast("Gagal memuat hasil akhir."));return}
+ if(roomData.competition){
+   const task=role==="host"?renderOnlineHost():renderOnlineViewer(roomData.competition);
+   task.catch(()=>toast("Gagal memuat pertandingan. Periksa koneksi."));
+   return;
+ }
+ if(role==="host")hostRender();else if(role==="display")displayRender();else if(role==="player"&&teamId)playerRender();
+}
 init();
