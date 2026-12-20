@@ -383,5 +383,16 @@ async function finishGame(){
 }
 function podium(){let ts=teams(),top=ts.slice(0,3),fast=Object.values(roomData.history||{}).filter(x=>x.type==="judge");return `<div class="podium"><div class="trophy">🏆</div><h1>HASIL PLAYARENA</h1><div class="podium-grid">${top.map((t,i)=>`<div class="pod p${i+1}"><div class="medal">${["🥇","🥈","🥉"][i]}</div><div class="podavatar">${teamMedia(t,true)}</div><h2>${esc(t.name)}</h2><b>${esc(t.score||0)} PTS</b><small>${esc(t.stats?.correct||0)} benar · ${esc(t.stats?.wrong||0)} salah · ${esc(t.stats?.buzzes||0)} buzz</small></div>`).join("")}</div></div>`}
 function displayRender(){let w=winner(),b=roomData.buzzer||{};if(roomData.status==="finished"){appEl.innerHTML=`<div class="projector-screen final-screen">${podium()}<div class="projector-board">${board(true)}</div></div>`;return}appEl.innerHTML=`<div class="projector-screen"><div class="projector-head"><div class="qb-logo light">PakKom <span>PlayArena</span><small>${esc(roomData.title||"Kompetisi")}</small></div><div>Room ${room} &nbsp; | &nbsp; Babak ${esc(roomData.round.number)} &nbsp; • &nbsp; Soal ${esc(b.question||0)}</div></div><div class="projector-center">${b.countdown?`<div class="projector-count">${esc(b.countdown)}</div>`:roomData.feedback&&!w?`<div class="projector-feedback ${roomData.feedback.ok?"ok":"no"}"><div class="projector-avatar"><span class="animal-face">${esc(roomData.feedback.avatar||"🦁")}</span></div><div><h1>${esc(roomData.feedback.teamName)}</h1><strong>${roomData.feedback.ok?"BENAR!":"SALAH!"}</strong><small>${roomData.feedback.points>0?"+":""}${esc(roomData.feedback.points)} poin</small></div></div>`:w?`<div class="projector-winner"><div class="projector-avatar">${teamMedia(w)}</div><div><h1>${esc(w.name)}</h1><strong>${b.winnerElapsed!=null?(b.winnerElapsed/1000).toFixed(3):"0,000"} <small>detik</small></strong></div></div>`:b.open?`<div class="projector-buzz">BEL TERBUKA</div>`:`<div class="projector-ready">BEL SIAP</div>`}</div><div class="projector-strip">${teams().slice(0,8).map((t,i)=>`<div><span>${i+1}</span>${teamMedia(t)}<b>${esc(t.name)}</b><strong>${esc(t.score||0)}</strong></div>`).join("")}</div></div>`}
-function render(){if(!roomData)return;if(role==="host")hostRender();else if(role==="display")displayRender();else if(role==="player"&&teamId)playerRender()}
+async function renderOnlineViewer(record){
+ const generation=roomGeneration,code=room,viewerRole=role;
+ const {renderCompetitionDisplay}=await import("./src/core/competition-display.js");
+ if(generation!==roomGeneration||room!==code||role!==viewerRole||roomData?.competition!==record)return;
+ const root=document.createElement("div");root.className="wrap";
+ renderCompetitionDisplay(root,record,{team:viewerRole==="player"?teamId:null,names:Object.fromEntries(Object.entries(roomData.teams??{}).map(([id,t])=>[id,t.name]))});
+ if(viewerRole==="player"){
+ const exit=document.createElement("button");exit.textContent="Keluar";exit.onclick=()=>exitToHome("player");root.append(exit);
+ }
+ appEl.replaceChildren(root);
+}
+function render(){if(!roomData)return;if(roomData.competition&&roomData.status!=="finished"&&(role==="display"||(role==="player"&&teamId))){renderOnlineViewer(roomData.competition).catch(()=>toast("Gagal memuat tampilan pertandingan."));return}if(role==="host")hostRender();else if(role==="display")displayRender();else if(role==="player"&&teamId)playerRender()}
 init();
