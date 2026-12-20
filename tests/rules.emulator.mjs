@@ -115,6 +115,25 @@ const statuses = await Promise.all(["a", "b"].map(uid =>
 assert.deepEqual(statuses.sort(), [200,401]);
 await check("host",grant,null);
 await read("display",r,401);
+// V6 public projection and timestamped submissions.
+const publicPath=r+"/competition";
+const projection={game:"speed-quiz",revision:0,payload:JSON.stringify({status:"active",scores:{a:0},view:{turn:1,phase:"open"}})};
+await check("a",publicPath,projection,401);
+await check("host",publicPath,projection);
+await read("a",publicPath);
+await read("outside",publicPath,401);
+await check("host",publicPath,projection,401);
+await check("host",publicPath,{...projection,revision:1,secret:"key"},401);
+await check("host",publicPath,{...projection,revision:1});
+await check("host",windowPath,{game:"speed-quiz",turn:"1",until:Date.now()+60000});
+const speed="submissions/ABC123/speed-quiz/1/";
+await check("a",speed+"a",{answer:"42",at:1},401);
+await check("a",speed+"a","42",401);
+await check("a",speed+"a",{answer:"42",at:{".sv":"timestamp"},extra:true},401);
+await check("a",speed+"a",{answer:"42",at:{".sv":"timestamp"}});
+await check("a",speed+"a",{answer:"43",at:{".sv":"timestamp"}},401);
+await read("b",speed+"a",401);
+await read("host",speed+"a");
 await check("host",r+"/status","finished");
 await join("end","End",3,401);
 const maintenance=JSON.parse(await readFile(new URL("../docs/backup/maintenance.rules.json",import.meta.url)));
