@@ -394,5 +394,25 @@ async function renderOnlineViewer(record){
  }
  appEl.replaceChildren(root);
 }
-function render(){if(!roomData)return;if(roomData.competition&&roomData.status!=="finished"&&(role==="display"||(role==="player"&&teamId))){renderOnlineViewer(roomData.competition).catch(()=>toast("Gagal memuat tampilan pertandingan."));return}if(role==="host")hostRender();else if(role==="display")displayRender();else if(role==="player"&&teamId)playerRender()}
+const readCompetitionPath=async path=>(await get(ref(db,path))).val();
+async function renderOnlineHost(){
+ const code=room,uid=user.uid,generation=roomGeneration,projection=roomData.competition;
+ const [{loadHostCompetition},{renderHostControls},{commitHostAction,syncPublicCompetition}]=await Promise.all([import("./src/core/competition-host.js"),import("./src/core/competition-host-view.js"),import("./src/core/competition-online.js")]);
+ const args={read:readCompetitionPath,transaction,code,uid};
+ const record=await loadHostCompetition(args);
+ if(roomGeneration!==generation||role!=="host"||room!==code||roomData?.competition!==projection)return;
+ if(!record){toast("Sesi pertandingan tidak ditemukan.");return}
+ const root=document.createElement("div");root.className="wrap";
+ renderHostControls(root,record,{names:Object.fromEntries(Object.entries(roomData.teams??{}).map(([id,t])=>[id,t.name])),onProjector:()=>openProjector(db,code),onExit:()=>exitToHome("host"),dispatch:async action=>{
+ if(roomGeneration!==generation||role!=="host"||room!==code)throw Error("Sesi telah berubah");
+ if(action.game==="speed-quiz")throw Error("Speed Quiz online belum siap");
+ const result=await commitHostAction({...args,game:record.session.id,action,now:now()});
+ if(!result)throw Error("Aksi tidak berlaku atau revisi berubah");
+ await syncPublicCompetition(args);
+ if(roomGeneration===generation)render();
+ }});
+ appEl.replaceChildren(root);
+ if(record.session.revision>projection.revision)await syncPublicCompetition(args);
+}
+function render(){if(!roomData)return;if(roomData.competition&&roomData.status!=="finished"&&role==="host"){renderOnlineHost().catch(()=>toast("Gagal memuat kontrol host."));return}if(roomData.competition&&roomData.status!=="finished"&&(role==="display"||(role==="player"&&teamId))){renderOnlineViewer(roomData.competition).catch(()=>toast("Gagal memuat tampilan pertandingan."));return}if(role==="host")hostRender();else if(role==="display")displayRender();else if(role==="player"&&teamId)playerRender()}
 init();
