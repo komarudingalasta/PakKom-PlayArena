@@ -31,7 +31,7 @@
     "$other": {
       ".validate": false
     },
-    ".validate": "newData.child('open').isBoolean() && newData.child('question').isNumber() && newData.child('countdown').isNumber()"
+    ".validate": "newData.child('open').isBoolean() && newData.child('question').isNumber() && newData.child('countdown').isNumber() && (!newData.parent().child('game').exists() || newData.parent().child('game').val() === 'buzzer' || (newData.child('open').val() === false && newData.child('countdown').val() === 0 && !newData.child('winnerTeamId').exists()))"
   },
   "blocked": {
     ".validate": true

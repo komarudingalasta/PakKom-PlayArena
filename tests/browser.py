@@ -1,18 +1,18 @@
 """Run python tests/browser.py with Playwright and system Chromium. Offline only."""
 from pathlib import Path
 from shutil import which
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
-URL = 'https://localhost/pakkom-quizbuzz/'
+URL = 'https://localhost/PakKom-PlayArena/'
 
 
 def offline(route):
     url = route.request.url
     if url.startswith(URL):
-        relative = urlsplit(url).path[len('/pakkom-quizbuzz/'):]
+        relative = unquote(urlsplit(url).path[len('/PakKom-PlayArena/'):])
         target = (ROOT / (relative or 'index.html')).resolve()
         if ROOT in target.parents and target.is_file():
             return route.fulfill(path=target)
@@ -22,8 +22,24 @@ def offline(route):
     route.abort()
 
 
+WIDTHS = (320, 360, 390, 430, 768, 1280, 1920)
+
+
+def responsive(page):
+    original = page.viewport_size
+    for width in WIDTHS:
+        page.set_viewport_size({'width': width, 'height': width * 9 // 16 if width >= 1280 else 844})
+        fit(page)
+    page.set_viewport_size(original)
+
+
 def fit(page):
-    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), page.url
+    overflow = page.evaluate("""() => Array.from(document.querySelectorAll('#app *, body > header'))
+        .filter(el => !el.closest('.hero-art, .pearl-track, [aria-hidden="true"]'))
+        .filter(el => el.getBoundingClientRect().right > innerWidth + 1)
+        .map(el => el.className || el.tagName).slice(0, 5)""")
+    assert not overflow and page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (
+        page.url, page.viewport_size, overflow)
 
 
 def exercise(browser):
@@ -36,11 +52,63 @@ def exercise(browser):
     scripts = []
     host.on('request', lambda req: scripts.append(req.url) if req.resource_type == 'script' else None)
     host.goto(URL)
-    for width in (360, 390, 768, 1280):
+    for width in WIDTHS:
         host.set_viewport_size({'width': width, 'height': 800})
         expect(host.locator('#homeJoin')).to_be_visible()
         fit(host)
+        expect(host.locator('.pearl-brand')).to_be_visible()
+        expect(host.locator('.pearl-arena')).to_have_count(5)
+        expect(host.locator('.pearl-arena.active')).to_have_count(1)
+        assert host.evaluate("getComputedStyle(document.querySelector('.pearl-home')).backgroundColor") == 'rgb(244, 247, 252)'
+    host.click('#competitionArena')
+    expect(host.locator('.pearl-game')).to_have_count(6)
+    expect(host.locator('.pearl-game:enabled')).to_have_count(6)
+    expect(host.locator('[data-game=buzzer]')).to_be_enabled()
+    responsive(host)
+    host.click('[data-game=buzzer]')
+    expect(host.locator('#ctitle')).to_be_visible()
+    host.click('#back')
     assert not any('/src/games/' in url for url in scripts)
+    host.click('#competitionArena')
+    host.click('#competitionLab')
+    host.select_option('#labGame', 'round-robin')
+    host.click('#labStart')
+    host.get_by_role('button', name='Buka soal', exact=True).click()
+    host.get_by_role('button', name='Tim 1 · Benar', exact=True).click()
+    expect(host.locator('#labConsole li').first).to_have_text('Tim 1: 10')
+    host.get_by_role('button', name='Soal berikutnya', exact=True).click()
+    expect(host.locator('#labConsole')).to_contain_text('Giliran: Tim 2')
+    host.select_option('#labGame', 'throwing-question')
+    host.click('#labStart')
+    host.get_by_role('button', name='Buka soal', exact=True).click()
+    host.get_by_role('button', name='Tim 1 · Salah', exact=True).click()
+    expect(host.locator('#labConsole li').first).to_have_text('Tim 1: -5')
+    host.select_option('#labGame', 'jeopardy')
+    host.click('#labStart')
+    host.get_by_role('button', name='Matematika · 100', exact=True).click()
+    host.get_by_role('button', name='Tim 1 · Benar', exact=True).click()
+    expect(host.locator('#labConsole li').first).to_have_text('Tim 1: 100')
+    host.select_option('#labGame', 'elimination-quiz')
+    host.fill('#labTeams', '2')
+    host.click('#labStart')
+    host.get_by_role('button', name='Buka soal', exact=True).click()
+    host.get_by_role('button', name='Eliminasi Tim 1', exact=True).click()
+    expect(host.locator('#labConsole')).to_contain_text('finished')
+    host.select_option('#labGame', 'speed-quiz')
+    host.click('#labStart')
+    host.get_by_role('button', name='Buka soal', exact=True).click()
+    host.locator('#labConsole input').first.fill('42')
+    host.get_by_role('button', name='Kirim Tim 1', exact=True).click()
+    expect(host.locator('#labConsole')).to_contain_text('Jawaban masuk: 1 / 2')
+    host.get_by_role('button', name='Tutup soal', exact=True).click()
+    host.locator('#labConsole input').fill('42')
+    host.get_by_role('button', name='Selesaikan penilaian', exact=True).click()
+    expect(host.locator('#labConsole li').first).to_have_text('Tim 1: 15')
+    host.get_by_role('button', name='Soal berikutnya', exact=True).click()
+    expect(host.locator('#labConsole')).to_contain_text('Soal 2')
+    responsive(host)
+    host.click('#labBack')
+    host.click('#arenaBack')
     host.evaluate("localStorage.setItem('pq_team', '{')")
     host.reload()
     host.click('#make')
@@ -52,6 +120,7 @@ def exercise(browser):
     assert len(code) == 6
     host.reload()
     expect(host.locator('.room-title strong')).to_have_text(code)
+    responsive(host)
     host.click('#lock')
     expect(host.locator('#lock')).to_have_text('Buka Room')
     host.click('#lock')
@@ -69,18 +138,19 @@ def exercise(browser):
     player.fill('#name', 'Elang')
     expect(player.locator('.animal-avatar')).to_have_count(30)
     expect(player.locator('.sound')).to_have_count(30)
-    fit(player)
+    responsive(player)
     player.click('#go')
     expect(host.locator('.team-card b')).to_have_text('Elang')
     player.goto(URL + '?room=' + code)
     expect(player.locator('.score')).to_have_text('0 poin')
     player.reload()
     expect(player.locator('.score')).to_have_text('0 poin')
-    fit(player)
+    responsive(player)
     with host.expect_popup() as popup:
         host.click('#display')
     display = popup.value
     expect(display.locator('.projector-ready')).to_be_visible()
+    responsive(display)
     first_uid = display.evaluate("window.authUid")
     assert first_uid != host.evaluate("window.authUid")
     display.reload()
@@ -98,6 +168,7 @@ def exercise(browser):
     host.reload()
     player.click('#buzz')
     expect(display.locator('.projector-winner h1')).to_have_text('Elang')
+    responsive(display)
     host.click('#correct')
     expect(player.locator('.score')).to_have_text('10 poin')
     assert any('/src/games/competition/buzzer.js' in url for url in scripts)
@@ -110,6 +181,7 @@ def exercise(browser):
     host.click('.confirm-ok')
     for tab in (host, player, display):
         expect(tab.locator('.podium')).to_be_visible()
+        responsive(tab)
     for tab, button in ((host, '#homeEnd'), (player, '#playerEnd')):
         tab.click(button)
         tab.click('.confirm-ok')
@@ -121,7 +193,12 @@ def exercise(browser):
 
 if __name__ == '__main__':
     with sync_playwright() as runtime:
-        browser = runtime.chromium.launch(executable_path=which('chromium'))
+        import sys
+        name = sys.argv[1] if len(sys.argv) > 1 else 'chromium'
+        options = {'executable_path': which('chromium')} if name == 'chromium' else {}
+        if name == 'firefox':
+            options['firefox_user_prefs'] = {'media.cubeb.backend': 'dummy'}
+        browser = getattr(runtime, name).launch(**options)
         exercise(browser)
         browser.close()
-        print('PASS Chromium offline • home, room, lock, join, recovery, projector, buzzer, score, undo, podium, cleanup')
+        print(f'PASS {name} offline • home, room, lock, join, recovery, projector, buzzer, score, undo, podium, cleanup')

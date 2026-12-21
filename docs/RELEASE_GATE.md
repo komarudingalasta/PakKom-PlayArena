@@ -1,16 +1,31 @@
-# V5.9 release gate
-Status: development, not approved for production.
+# V6.0 Competition Suite release gate
+Status: candidate audit; NOT READY until remaining gates are verified.
+Baseline production Git: 56110913d8fa2016a6a974971a848139a3dbf894.
+Candidate tested: fef2a563358701a194907eed2a9fd2fe19bb3838.
+Evidence: https://github.com/komarudingalasta/PakKom-PlayArena/actions/runs/50735194445 (successful).
+ 
+## Release notes
+Six competition modes: Buzzer Battle, Round Robin, Throwing Question, Speed Quiz, Jeopardy, Elimination Quiz. Electric Pearl branding, host controls, player and projector projections, finalization and leaderboard, PWA update and reconnect tests. See docs/RULES-V6.md for database contract and limitations.
 
-- [ ] Latest candidate commit passes all CI jobs including capacity, concurrency, storage and data budget.
-- [ ] Verify actual Firebase Console rules backup and project identity; repository archives are not proof of live configuration.
-- [ ] Record candidate app commit and exact generated database.rules.json hash.
-- [ ] Review real SDK browser regression, physical Safari/Android, audio, reconnect and projector behavior.
-- [ ] Document outstanding lifecycle integration (standalone module), listener scope and production capacity limits.
-- [ ] Obtain explicit approval for coordinated application and database rules release.
-- [ ] Finish active V5.8 rooms and announce maintenance. Do not delete existing data.
-- [ ] Follow FIREBASE_SETUP.md sections 6 and 7; old clients are incompatible with candidate rules.
-- [ ] Storage publication requires separate approval and confirmation of no other bucket consumers.
-- [ ] Verify GitHub Pages deployed commit, then smoke-test new room, two teams, projector, score and undo.
-- [ ] Record outcome and reopen access only after verification.
+## Gates
+- [x] Previous candidate foundation, Chromium browser, security and live-browser CI passed.
+- [ ] Verify all required jobs on final candidate SHA.
+- [x] Reviewed six-mode live-browser scenarios and competition-release unit tests: selection, scoring, host reload, participant reconnect, projector, shared winners and locked finalization. Evidence: run 50678401913; physical device checks remain pending.
+- [x] Automated Chromium, WebKit and Firefox jobs passed on the recorded candidate; physical devices remain pending.
+- [ ] Physical iPhone Safari and Android smoke test, including audio and PWA.
+- [ ] Verify actual Firebase Console project identity and export active rules and data securely outside Git.
+- [x] Candidate database.rules.json Git blob SHA-1 c6198935e8355f5e7bb0461cba5640e19e77ab4e; V5.9 repository baseline blob 51491189e70c01e33b67aa46a89048310bf2a7cc. Generated rules consistency checked by successful foundation CI. Actual console rules still unverified.
+- [ ] Repository backups verified: backup/v5.8-d65466a and backup/v5.9-5611091. Actual active app/rules pair and data export still require owner confirmation.
+- [x] Draft PR #2 prepared; owner approval still required before merge, rules publication or deployment.
 
-Rollback: use approved maintenance rules if unsafe access occurs. Restore a verified safe compatible app/rules pair; never automatically restore broad anonymous write permissions. No force push or paid services. No production changes by CI.
+## Host and participant quick guide
+Host creates a room, selects competition mode, shares room code, admits participants and locks room before starting. Use game-specific controls to open, judge, advance and finish; Speed Quiz requires settlement before finish. Elimination ends with the last remaining team. Participants join with room code and name; submit answers when the mode permits. Host opens projector for shared scoreboard. Refresh should recover the same session; verify this before use in a real event.
+
+## Production migration decision
+Owner chose existing Firebase project pakkom-quizbuzz; separate preview is optional and not a release prerequisite. Do not use the preview builder for production. Physical device smoke tests must be completed during an approved maintenance window after compatible rules and app deployment, before reopening access. Active rules and data backup remain mandatory before deployment.
+
+## Deployment checklist
+Follow docs/RULES-V6.md and FIREBASE_SETUP.md. No active matches; approved maintenance window; export active rules and data; verify project ID pakkom-quizbuzz. Publish approved generated database rules and compatible application in coordinated order. Verify Pages deployed SHA and cache update, then smoke-test all six modes, two participants and projector, scoring, finalization and reconnect. Reopen access only after verification. No paid services or data deletion.
+
+## Rollback
+Stop new rooms and isolate V6 sessions. Use maintenance rules only with approval. Restore verified compatible V5.9 app and previously exported active rules; verify access and session recovery. Never restore broad anonymous writes, force push, delete production data or expose V6 records to incompatible clients. Preserve both backup branches.

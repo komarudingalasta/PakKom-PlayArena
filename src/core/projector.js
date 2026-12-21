@@ -3,12 +3,14 @@ import {validCode} from "./room.js";
 
 export const isDisplay = new URLSearchParams(location.search).has("display");
 const displays = new Set();
+const managed=new WeakSet();
 const request = "quizbuzz:display-request";
 const response = "quizbuzz:display-response";
 const validUid = uid => typeof uid === "string" && /^[\w-]{1,128}$/.test(uid);
 const {origin, pathname} = location;
 
 export function closeProjectors() {
+  if(resume)removeEventListener("message",resume);
   for (const close of displays) close();
 }
 
@@ -18,7 +20,34 @@ export function openProjector(db, room) {
   const popup = window.open(path, "_blank");
   if (!popup) return false;
 
+  const token=crypto.randomUUID();
+  try{sessionStorage.setItem("arena-popup:"+token,room);popup.name=token}catch{}
+  return managePopup(db,room,popup,token);
+}
+
+// Keep the window binding across host reloads without sharing an auth token.
+let resume;
+export function resumeProjectors(db,room){
+  if(resume)removeEventListener("message",resume);
+  const known=new WeakSet();
+  resume=event=>{
+    const popup=event.source;
+    if(event.origin!==origin||!popup||managed.has(popup)||known.has(popup)||popup===window||
+       event.data?.type!==request||event.data.room!==room)return;
+    try{
+      const token=popup.name;
+      if(popup.opener!==window||!token||sessionStorage.getItem("arena-popup:"+token)!==room)return;
+      known.add(popup);
+      managePopup(db,room,popup,token,event);
+    }catch{}
+  };
+  addEventListener("message",resume);
+}
+function managePopup(db,room,popup,token,firstEvent){
+  const path=pathname+"?display="+room;
+  managed.add(popup);
   let granted, stopped = false, generation = 0;
+  try{granted=sessionStorage.getItem("arena-viewer:"+token)}catch{}
   let queue = Promise.resolve();
   const openedAt = Date.now();
   const viewer = uid => ref(db, "viewers/" + room + "/" + uid);
@@ -30,6 +59,7 @@ export function openProjector(db, room) {
     clearInterval(timer);
     removeEventListener("message", receive);
     displays.delete(close);
+    try{sessionStorage.removeItem("arena-popup:"+token);sessionStorage.removeItem("arena-viewer:"+token)}catch{}
     if (granted) revoke(granted);
   }
 
@@ -60,6 +90,7 @@ export function openProjector(db, room) {
       }
       if (granted && granted !== uid) revoke(granted);
       granted = uid;
+      try{sessionStorage.setItem("arena-viewer:"+token,uid)}catch{}
       ok = true;
     } catch {
       // A denied write must never start a display listener.
@@ -70,6 +101,7 @@ export function openProjector(db, room) {
   const timer = setInterval(() => { if (popup.closed || (Date.now() - openedAt > 15000 && !matchesPopup())) close(); }, 2000);
   displays.add(close);
   addEventListener("message", receive);
+  if(firstEvent)receive(firstEvent);
   return true;
 }
 

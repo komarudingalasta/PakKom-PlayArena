@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {loadCompetition,createCompetition} from '../src/core/competition.js';
+import {reduceCompetitionRoom,projectCompetitionRoom} from '../src/core/competition-room.js';
+test('room reducer applies score and session together',async()=>{
+ const game='round-robin',engine=await loadCompetition(game),session=await createCompetition(game,{teams:['a','b']});
+ const room={hostUid:'h',session,scores:{a:0,b:0},round:{correct:10,wrong:5,mode:'classic'},status:'active'};
+ const open={game,sessionRevision:0,turn:1,type:'open'};
+ assert.equal(reduceCompetitionRoom(engine,room,open,{uid:'a'}),undefined);
+ const r=reduceCompetitionRoom(engine,room,open,{uid:'h'});
+ const judge={game,sessionRevision:1,turn:1,type:'judge',correct:true};
+ const next=reduceCompetitionRoom(engine,r,judge,{uid:'h'});
+ assert.equal(next.scores.a,10);
+ assert.equal(next.session.revision,2);
+ assert.equal(room.scores.a,0);
+ assert.equal(reduceCompetitionRoom(engine,next,judge,{uid:'h'}),undefined);
+ const p=projectCompetitionRoom(engine,next);
+ assert.equal(p.session,undefined);
+ assert.equal(p.hostUid,undefined);
+ assert.equal(p.scores.a,10);
+});

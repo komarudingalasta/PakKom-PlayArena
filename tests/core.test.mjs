@@ -38,7 +38,8 @@ test('catalog contains 30 unique games across five families, only implemented ga
   assert.equal(new Set(catalog.map(g => g.id)).size, 30);
   assert.equal(new Set(catalog.map(g => g.family)).size, 5);
   for (const family of new Set(catalog.map(g => g.family))) assert.equal(listGames({family}).length, 6);
-  assert.deepEqual(listGames({availableOnly:true}).map(g => g.id), ['buzzer']);
+  assert.deepEqual(listGames({availableOnly:true}).map(g => g.id), ['buzzer','round-robin','throwing-question','speed-quiz','jeopardy','elimination-quiz']);
+  for(const game of listGames({availableOnly:true}))assert.ok(await loadGame(game.id));
   for (const game of catalog.filter(g => !g.available)) await assert.rejects(loadGame(game.id));
 });
 

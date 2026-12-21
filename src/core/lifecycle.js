@@ -34,5 +34,5 @@ export function nextLegacyRound(data, uid, expected, round) {
 
 export function finishLegacyGame(data, uid, timestamp) {
   if (!data || !uid || data.hostUid!==uid || data.status==="finished" || timestamp==null) return;
-  return {...data,status:"finished",finishedAt:timestamp,buzzer:{...data.buzzer,countdown:0,open:false,winnerTeamId:null,winnerUid:null,wonAt:null,winnerElapsed:null}};
+  return {...data,locked:true,status:"finished",finishedAt:timestamp,buzzer:{...data.buzzer,countdown:0,open:false,winnerTeamId:null,winnerUid:null,wonAt:null,winnerElapsed:null}};
 }

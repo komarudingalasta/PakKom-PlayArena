@@ -1,7 +1,7 @@
-name: QuizBuzz Quality Gate
+name: PlayArena Quality Gate
 on:
   push:
-    branches: ['v5.9-modular-foundation']
+    branches: ['v5.9-modular-foundation', 'v6.0-competition-suite', 'main']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -19,7 +19,9 @@ jobs:
       - name: Syntax
         run: |
           node --check app.js
-          find src -name '*.js' -exec node --check {} \;
+          node --check sw.js
+          find src -name '*.js' -print0 | xargs -0 -n1 node --check
+          node tests/static-release.mjs
       - name: Rules consistency
         run: node firebase/build-rules.mjs --check
       - name: Unit tests
@@ -36,8 +38,26 @@ jobs:
           python-version: '3.12'
       - run: pip install playwright
       - run: python -m playwright install --with-deps chromium
+      - name: PWA offline and update
+        run: python tests/pwa.py
       - name: Offline browser regression
         run: python tests/browser.py
+  cross-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [webkit, firefox]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Responsive offline regression
+        run: python tests/browser.py ${{ matrix.browser }}
   security:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -68,6 +88,15 @@ jobs:
           cd "$tmp"
           echo '{"database":{"rules":"database.rules.json"},"emulators":{"database":{"host":"127.0.0.1","port":9911},"ui":{"enabled":false}}}' > firebase.json
           npx --yes firebase-tools@14.27.0 emulators:exec --project demo-pq --only database "node \"$repo/tests/rules.emulator.mjs\""
+      - name: Concurrent registrations, claims and scoring
+        shell: bash
+        run: |
+          repo="$PWD"
+          tmp=$(mktemp -d)
+          cp database.rules.json "$tmp/"
+          cd "$tmp"
+          echo '{"database":{"rules":"database.rules.json"},"emulators":{"database":{"host":"127.0.0.1","port":9914},"ui":{"enabled":false}}}' > firebase.json
+          npx --yes firebase-tools@14.27.0 emulators:exec --project demo-pq --only database "node \"$repo/tests/stress.emulator.mjs\""
       - name: Isolated Storage denial tests
         shell: bash
         run: |

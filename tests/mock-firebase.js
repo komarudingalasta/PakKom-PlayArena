@@ -16,7 +16,7 @@ export const getDatabase = () => ({}), ref = (_, path) => path;
 export const serverTimestamp = () => Date.now();
 export const push = () => ({key: crypto.randomUUID()});
 
-const read = () => JSON.parse(localStorage.fixture || '{".info":{"serverTimeOffset":0}}');
+const read = () => JSON.parse(localStorage.fixture || '{".info":{"serverTimeOffset":0,"connected":true}}');
 function snapshot(path) {
   const value = path.split('/').reduce((node, key) => node?.[key], read()) ?? null;
   return {val: () => value, exists: () => value !== null};

@@ -1,0 +1,25 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createState,transition,publicState} from '../src/games/competition/throwing-question.js';
+test('wrong answers pass once per team; next question rotates origin',()=>{
+ const host={uid:'h',hostUid:'h'};
+ let s=createState({teams:['a','b','c']});
+ const act=(type,extra={})=>({type,turn:s.turn,revision:s.revision,...extra});
+ s=transition(s,act('open'),host);
+ const stale=act('judge',{correct:false});
+ assert.equal(transition(s,stale,{uid:'a',hostUid:'h'}),undefined);
+ s=transition(s,stale,host);
+ assert.equal(publicState(s).activeTeam,'b');
+ assert.equal(transition(s,stale,host),undefined);
+ s=transition(s,act('judge',{correct:false}),host);
+ assert.equal(publicState(s).activeTeam,'c');
+ s=transition(s,act('judge',{correct:false}),host);
+ assert.equal(s.phase,'evaluated');
+ assert.equal(s.attempted.length,3);
+ s=transition(s,act('next'),host);
+ assert.equal(publicState(s).activeTeam,'b');
+ assert.equal(s.attempted.length,0);
+ s=transition(s,act('open'),host);
+ s=transition(s,act('judge',{correct:true}),host);
+ assert.equal(s.phase,'evaluated');
+});
