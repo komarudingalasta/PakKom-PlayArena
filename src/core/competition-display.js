@@ -12,13 +12,24 @@ export function showGameDetails(section, state, {names, team, select} = {}) {
   const name = id => teamLabel(names, id);
   const active = state.activeTeam ?? state.teams?.[state.index];
   if (active && state.phase !== "evaluated") {
-    section.append(element("h3", active === team ? "Giliran Anda" : "Giliran "+name(active)));
+    section.append(element("h3", active === team ? "Giliran Anda" : "Giliran "+name(active), "game-active-turn"));
+    if (state.teams?.length) {
+      const order = element("div", "", "game-turn-order");
+      order.setAttribute("aria-label", "Urutan giliran");
+      for (const id of state.teams) {
+        const item = element("span", name(id)+(id===active ? " · Aktif" : ""));
+        if(id===active) item.setAttribute("aria-current","true");
+        order.append(item);
+      }
+      section.append(order);
+    }
   }
   if (state.attempted?.length) {
     section.append(element("p", "Sudah menjawab: "+state.attempted.map(name).join(" · "), "pearl-attempted"));
   }
   if (state.remaining) {
     if (team) section.append(element("h3", state.remaining.includes(team) ? "Anda masih bertahan" : "Anda sudah tereliminasi"));
+    section.append(element("strong", state.remaining.length+" / "+(state.remaining.length+state.eliminated.length)+" tim bertahan", "game-survival-count"));
     section.append(element("p", "Bertahan ("+state.remaining.length+"): "+state.remaining.map(name).join(" · "), "pearl-status-list"));
     if (state.eliminated.length) {
       section.append(element("p", "Tereliminasi: "+state.eliminated.map(name).join(" · "), "pearl-eliminated"));
