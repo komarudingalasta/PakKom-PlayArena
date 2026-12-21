@@ -160,30 +160,19 @@ async function route(){
 }
 function home(){
   disconnectRoom(); clearToast(); role=null; room=null; teamId=null; roomData=null;
-  appEl.innerHTML=`<main class="start-console pearl-home">
-    <div class="pearl-brand pearl-version"><small>V6.0.2</small></div>
-    <section class="start-hero">
-      <div class="start-copy">
-        <small class="pearl-kicker">THE GAME IS ON</small><h1>Think. <span>Play.</span> <em>Win.</em></h1>
-        <p>Satu arena, banyak tantangan.</p>
-      </div>
-    </section>
-    <section class="pearl-arenas" aria-label="Arena permainan"><h2>Pilih arena</h2><div class="pearl-track"><div class="pearl-arena active" id="competitionArena" role="button" tabindex="0"><b>Competition</b><small>6 permainan tersedia</small></div><div class="pearl-arena"><b>Live Quiz</b><small>Segera hadir</small></div><div class="pearl-arena"><b>Game Show</b><small>Segera hadir</small></div><div class="pearl-arena"><b>Educational</b><small>Segera hadir</small></div><div class="pearl-arena"><b>Engagement</b><small>Segera hadir</small></div></div></section>
-    <button id="make" class="host-cta">
-      <span class="host-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v3a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v1a4 4 0 0 0 4 4M16 6h3v1a4 4 0 0 1-4 4M12 11v4M9 19h6M10 15h4"/><path d="M19 15v6M16 18h6"/></svg></span>
-      <span class="host-text"><b>Buat Kompetisi</b><small>Buat room sebagai host<br>dan kendalikan pertandingan.</small></span>
-      <span class="cta-arrow">→</span>
-    </button>
-    <div class="room-divider"><span>Punya kode room?</span></div>
-    <section class="quick-join">
-      <label><span>Masukkan kode room</span><input id="homeCode" maxlength="6" inputmode="text" autocomplete="off" placeholder="123456" aria-label="Kode room"></label>
-      <button id="homeJoin" class="join-inline">Masuk <span>→</span></button>
-    </section>
-    <section class="home-tagline"><span class="tag-bell" aria-hidden="true"><i></i></span><div><b>Bel cerdas cermat.</b><small>Siapa cepat, dia menjawab.</small></div></section>
+  const descriptions={"buzzer":["Adu kecepatan","bell"],"round-robin":["Giliran menjawab","repeat"],"throwing-question":["Lempar pertanyaan","arrows"],"speed-quiz":["Cepat dan tepat","timer"],"jeopardy":["Kategori dan poin","grid"],"elimination-quiz":["Bertahan hingga akhir","trophy"]};
+  const paths={bell:'<path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 21h4"/>',repeat:'<path d="M4 8h15l-4-4M20 16H5l4 4"/>',arrows:'<path d="M3 8h18l-4-4M21 16H3l4 4"/>',timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v5l3 2M9 2h6"/>',grid:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/>',trophy:'<path d="M8 3h8v7a4 4 0 0 1-8 0zM8 5H4v3a4 4 0 0 0 4 4M16 5h4v3a4 4 0 0 1-4 4M12 14v6M7 21h10"/>'};
+  const games=listGames({family:"competition"});
+  appEl.innerHTML=`<main class="pearl-home arena-dashboard">
+    <section class="dashboard-hero"><small>ONE ARENA. ENDLESS CHALLENGES.</small><h1>Think. Play. <em>Win.</em></h1><p>Satu arena, banyak tantangan.</p></section>
+    <section class="dashboard-join"><label for="homeCode">Gabung pertandingan</label><div class="dashboard-join-row"><input id="homeCode" maxlength="6" inputmode="text" autocomplete="off" placeholder="Kode room" aria-label="Kode room"><button id="homeJoin">Masuk</button></div></section>
+    <section aria-label="Competition Arena"><div class="dashboard-heading"><h2>Competition Arena</h2><small>6 permainan</small></div><div class="dashboard-games">${games.map(g=>{const [desc,icon]=descriptions[g.id];return `<button class="dashboard-game" data-game="${g.id}" ${g.available?'':'disabled'}><span class="dashboard-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${paths[icon]}</svg></span><b>${g.name}</b><small>${desc}</small></button>`}).join("")}</div></section>
+    <details class="dashboard-help"><summary>Panduan bermain</summary><p>Host memilih permainan dan membuat room. Peserta memasukkan kode room dari host. Host mengunci room sebelum memulai pertandingan.</p><button id="competitionLabLink" type="button">Simulasi lokal</button></details>
+    <section class="dashboard-upcoming"><small>SEGERA HADIR</small><p>Live Quiz · Game Show · Educational · Engagement</p></section>
+    <footer class="dashboard-version">V6.0.3</footer>
   </main>`;
-  $("#make").onclick=competitionPage;
-  $("#competitionArena").onclick=competitionPage;
-  $("#competitionArena").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();competitionPage()}};
+  for(const button of appEl.querySelectorAll("[data-game]"))button.onclick=()=>makePage(button.dataset.game);
+  $("#competitionLabLink").onclick=competitionLab;
   const goJoin=()=>{room=$("#homeCode").value.trim().toUpperCase();checkRoom(false)};
   $("#homeJoin").onclick=goJoin;
   $("#homeCode").onkeydown=e=>{if(e.key==="Enter")goJoin()};
