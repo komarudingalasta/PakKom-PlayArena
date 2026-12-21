@@ -312,3 +312,18 @@ button{background:#2457e6}.secondary{background:#f1f4f8!important;color:#334155!
 @media(prefers-reduced-motion:reduce){
  .pearl-home *,.pearl-live-display *,.projector-screen *,.podium *{animation:none!important;transition:none!important}
 }
+
+/* V6.0.1 compact mobile home */
+.pearl-home .pearl-track{scrollbar-width:none;padding-bottom:2px}
+.pearl-home .pearl-track::-webkit-scrollbar{display:none}
+@media(max-width:600px){
+ .pearl-home{gap:10px;padding:12px}
+ .pearl-home .pearl-brand{padding:4px 0!important}
+ .pearl-home .start-hero{min-height:0;padding:14px}
+ .pearl-home .start-copy h1{font-size:clamp(30px,8vw,42px);line-height:1.02;margin:6px 0}
+ .pearl-home .start-copy p{margin:7px 0;font-size:12px}
+ .pearl-home .hero-art{top:8px;height:135px}
+ .pearl-home .hero-art .buzzer{transform:scale(.55)}
+ .pearl-home .pearl-arena{padding:10px 12px}
+ .pearl-home .room-divider{margin:2px 0}
+}

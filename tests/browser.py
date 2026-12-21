@@ -57,6 +57,8 @@ def exercise(browser):
         expect(host.locator('#homeJoin')).to_be_visible()
         fit(host)
         expect(host.locator('.pearl-brand')).to_be_visible()
+        expect(host.locator('.pearl-brand small')).to_have_text('PAKKOM · V6.0.1')
+        expect(host.locator('#competitionArena small')).to_have_text('6 permainan tersedia')
         expect(host.locator('.pearl-arena')).to_have_count(5)
         expect(host.locator('.pearl-arena.active')).to_have_count(1)
         assert host.evaluate("getComputedStyle(document.querySelector('.pearl-home')).backgroundColor") == 'rgb(244, 247, 252)'

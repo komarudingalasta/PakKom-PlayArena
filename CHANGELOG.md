@@ -1,6 +1,11 @@
 # Changelog
 
-## V6.0 Competition Suite — unreleased
+## V6.0.1 Production Polish — unreleased
+- Correct production version and six-game availability labels.
+- Compact mobile homepage and hide arena scrollbar while retaining horizontal scrolling.
+- Responsive label regression tests. No database rules changes.
+
+## V6.0 Competition Suite
 - Rename PakKom QuizBuzz to PakKom PlayArena; Electric Pearl visual identity.
 - Six competition modes: Buzzer Battle, Round Robin, Throwing Question, Speed Quiz, Jeopardy and Elimination Quiz.
 - Game selection, host controls, synchronized participant and projector displays, final leaderboard and podium.
