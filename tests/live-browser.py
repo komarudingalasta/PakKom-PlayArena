@@ -117,7 +117,6 @@ def exercise(browser, selected):
     if not selected or 'buzzer' in selected:
         print('Testing buzzer')
         host = client('host')
-        host.click('#make')
         host.click('[data-game=buzzer]')
         host.fill('#ctitle', 'Piala Sains')
         host.click('#go')
@@ -181,11 +180,11 @@ def exercise(browser, selected):
         expect(second.locator('.score')).to_have_text('-5 poin')
         host.locator('.team-card', has_text='Elang').locator('.mini-kick').click()
         host.click('.confirm-ok')
-        expect(player.locator('#make')).to_be_visible()
+        expect(player.locator('.dashboard-games')).to_be_visible()
         expect(host.locator('.team-card')).to_have_count(1)
         second.click('#leave')
         second.click('.confirm-ok')
-        expect(second.locator('#make')).to_be_visible()
+        expect(second.locator('.dashboard-games')).to_be_visible()
         second.goto(URL + '?room=' + code)
         second.fill('#name','Harimau')
         second.click('#go')
@@ -212,7 +211,6 @@ def exercise(browser, selected):
             continue
         print('Testing', game)
         h = client(game+'host')
-        h.click('#competitionArena')
         h.click(f'[data-game="{game}"]')
         h.fill('#ctitle', game)
         if game == 'speed-quiz':
