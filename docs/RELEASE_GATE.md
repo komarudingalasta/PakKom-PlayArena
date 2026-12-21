@@ -1,8 +1,8 @@
 # V6.0 Competition Suite release gate
 Status: candidate audit; NOT READY until remaining gates are verified.
 Baseline production Git: 56110913d8fa2016a6a974971a848139a3dbf894.
-Candidate tested: c962a9ba4416fab6d43c6e681efb0ad105825ed2.
-Evidence: https://github.com/komarudingalasta/PakKom-PlayArena/actions/runs/50640299113 (four jobs successful).
+Candidate tested: cc4e705b5bccc125016db0ede2f729a0d2834fa5.
+Evidence: https://github.com/komarudingalasta/PakKom-PlayArena/actions/runs/50678401913 (six jobs successful).
  
 ## Release notes
 Six competition modes: Buzzer Battle, Round Robin, Throwing Question, Speed Quiz, Jeopardy, Elimination Quiz. Electric Pearl branding, host controls, player and projector projections, finalization and leaderboard, PWA update and reconnect tests. See docs/RULES-V6.md for database contract and limitations.
@@ -11,7 +11,7 @@ Six competition modes: Buzzer Battle, Round Robin, Throwing Question, Speed Quiz
 - [x] Previous candidate foundation, Chromium browser, security and live-browser CI passed.
 - [ ] Verify all required jobs on final candidate SHA.
 - [ ] Audit actual game selection, finalization, podium and reconnect source and tests.
-- [ ] Verify responsive Chromium, WebKit and Firefox where available; record unavailable environments.
+- [x] Automated Chromium, WebKit and Firefox jobs passed on the recorded candidate; physical devices remain pending.
 - [ ] Physical iPhone Safari and Android smoke test, including audio and PWA.
 - [ ] Verify actual Firebase Console project identity and export active rules and data securely outside Git.
 - [ ] Record exact candidate rules hash and confirm generated rules consistency.
