@@ -10,7 +10,7 @@ Six competition modes: Buzzer Battle, Round Robin, Throwing Question, Speed Quiz
 ## Gates
 - [x] Previous candidate foundation, Chromium browser, security and live-browser CI passed.
 - [ ] Verify all required jobs on final candidate SHA.
-- [ ] Audit actual game selection, finalization, podium and reconnect source and tests.
+- [x] Reviewed six-mode live-browser scenarios and competition-release unit tests: selection, scoring, host reload, participant reconnect, projector, shared winners and locked finalization. Evidence: run 50678401913; physical device checks remain pending.
 - [x] Automated Chromium, WebKit and Firefox jobs passed on the recorded candidate; physical devices remain pending.
 - [ ] Physical iPhone Safari and Android smoke test, including audio and PWA.
 - [ ] Verify actual Firebase Console project identity and export active rules and data securely outside Git.
