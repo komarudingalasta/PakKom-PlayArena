@@ -346,3 +346,26 @@ button{background:#2457e6}.secondary{background:#f1f4f8!important;color:#334155!
 .arena-dashboard>*,.dashboard-hero p,.dashboard-upcoming p,.dashboard-help p{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
 .dashboard-heading h2{min-width:0;overflow-wrap:anywhere}
 @media(max-width:360px){.arena-dashboard{padding:12px;gap:12px}.dashboard-hero{padding:14px}.dashboard-heading h2{font-size:16px}.dashboard-game{padding:10px}}
+
+/* V6.0.4 game identity */
+[data-game="buzzer"],#app[data-game-identity="buzzer"]{--game-accent:#245be8;--game-soft:#e3ecff;--game-dark:#142a53}
+[data-game="round-robin"],#app[data-game-identity="round-robin"]{--game-accent:#087457;--game-soft:#ddf5ea;--game-dark:#102d29}
+[data-game="throwing-question"],#app[data-game-identity="throwing-question"]{--game-accent:#7954b3;--game-soft:#f0e5ff;--game-dark:#28183f}
+[data-game="speed-quiz"],#app[data-game-identity="speed-quiz"]{--game-accent:#a65315;--game-soft:#fff0d8;--game-dark:#302315}
+[data-game="jeopardy"],#app[data-game-identity="jeopardy"]{--game-accent:#08758d;--game-soft:#ddf4fa;--game-dark:#102c3d}
+[data-game="elimination-quiz"],#app[data-game-identity="elimination-quiz"]{--game-accent:#b8323b;--game-soft:#fde5e5;--game-dark:#371c25}
+.dashboard-game{border-top:4px solid var(--game-accent);min-height:132px}
+.dashboard-game[data-game] .dashboard-icon{background:var(--game-soft);color:var(--game-accent)}
+.game-tag{font-size:10px;font-weight:800;letter-spacing:.06em;color:var(--game-accent);margin-top:auto}
+#app[data-game-identity] .create-head{border-bottom:3px solid var(--game-accent)}
+#app[data-game-identity] .create-intro span{color:var(--game-accent)}
+#app[data-game-identity] .preview-screen{background:var(--game-dark)}
+#app[data-game-identity] .create-room-btn{background:var(--game-accent);color:white}
+#app[data-game-identity] .pearl-live-display{border-top:5px solid var(--game-accent)}
+#app[data-game-identity] .pearl-live-display h2{color:var(--game-accent)}
+#app[data-game-identity] .pearl-timer{background:var(--game-dark)}
+#app[data-game-identity] .pearl-board>*:not(.used):not(.active){background:var(--game-soft);color:var(--game-dark)}
+#app[data-game-identity] .pearl-live-ranking li[aria-current="true"]{background:var(--game-soft);border-color:var(--game-accent)}
+#app[data-game-identity] .pearl-live-ranking li[aria-current="true"]::before{background:var(--game-accent)}
+#app[data-game-identity] .podium .pod.p1{border-color:var(--game-accent)!important;box-shadow:0 0 0 3px var(--game-soft)!important}
+#app[data-game-identity] .podium .pod b{color:var(--game-accent)}
