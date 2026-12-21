@@ -1,8 +1,8 @@
 # V6.0 Competition Suite release gate
 Status: candidate audit; NOT READY until remaining gates are verified.
 Baseline production Git: 56110913d8fa2016a6a974971a848139a3dbf894.
-Candidate tested: 0150d95d0e354bd02c26faf8f0c0c0d670c12a46.
-Evidence: https://github.com/komarudingalasta/PakKom-PlayArena/actions/runs/50734696313 (successful).
+Candidate tested: fef2a563358701a194907eed2a9fd2fe19bb3838.
+Evidence: https://github.com/komarudingalasta/PakKom-PlayArena/actions/runs/50735194445 (successful).
  
 ## Release notes
 Six competition modes: Buzzer Battle, Round Robin, Throwing Question, Speed Quiz, Jeopardy, Elimination Quiz. Electric Pearl branding, host controls, player and projector projections, finalization and leaderboard, PWA update and reconnect tests. See docs/RULES-V6.md for database contract and limitations.
@@ -14,8 +14,8 @@ Six competition modes: Buzzer Battle, Round Robin, Throwing Question, Speed Quiz
 - [x] Automated Chromium, WebKit and Firefox jobs passed on the recorded candidate; physical devices remain pending.
 - [ ] Physical iPhone Safari and Android smoke test, including audio and PWA.
 - [ ] Verify actual Firebase Console project identity and export active rules and data securely outside Git.
-- [ ] Record exact candidate rules hash and confirm generated rules consistency.
-- [ ] Confirm backup branches and compatible app/rules pair.
+- [x] Candidate database.rules.json Git blob SHA-1 c6198935e8355f5e7bb0461cba5640e19e77ab4e; V5.9 repository baseline blob 51491189e70c01e33b67aa46a89048310bf2a7cc. Generated rules consistency checked by successful foundation CI. Actual console rules still unverified.
+- [ ] Repository backups verified: backup/v5.8-d65466a and backup/v5.9-5611091. Actual active app/rules pair and data export still require owner confirmation.
 - [x] Draft PR #2 prepared; owner approval still required before merge, rules publication or deployment.
 
 ## Host and participant quick guide
