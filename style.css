@@ -380,3 +380,7 @@ button{background:#2457e6}.secondary{background:#f1f4f8!important;color:#334155!
 #app[data-game-identity="speed-quiz"] .pearl-timer{font-size:clamp(36px,9vw,90px);font-weight:800}
 #app[data-game-identity="jeopardy"] .pearl-board>*{min-height:64px;border:1px solid var(--game-accent);font-variant-numeric:tabular-nums}
 #app[data-game-identity="elimination-quiz"] .pearl-eliminated{padding:12px;background:var(--game-soft);border-radius:8px}
+
+.game-bell-symbol{display:block;width:1.2em;height:1.2em;margin:0 auto .15em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#buzz .game-bell-symbol{width:clamp(32px,9vw,64px);height:auto}
+#buzz{display:flex;flex-direction:column;align-items:center;justify-content:center}
