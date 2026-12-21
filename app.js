@@ -1,3 +1,4 @@
+import {gameIdentity} from "./src/core/game-identity.js";
 import {nextLegacyRound,finishLegacyGame} from "./src/core/lifecycle.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js";
 import { getAuth, signInAnonymously, onAuthStateChanged, setPersistence, inMemoryPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-auth.js";
@@ -159,17 +160,16 @@ async function route(){
   home();
 }
 function home(){
+  delete appEl.dataset.gameIdentity;
   disconnectRoom(); clearToast(); role=null; room=null; teamId=null; roomData=null;
-  const descriptions={"buzzer":["Adu kecepatan","bell"],"round-robin":["Giliran menjawab","repeat"],"throwing-question":["Lempar pertanyaan","arrows"],"speed-quiz":["Cepat dan tepat","timer"],"jeopardy":["Kategori dan poin","grid"],"elimination-quiz":["Bertahan hingga akhir","trophy"]};
-  const paths={bell:'<path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 21h4"/>',repeat:'<path d="M4 8h15l-4-4M20 16H5l4 4"/>',arrows:'<path d="M3 8h18l-4-4M21 16H3l4 4"/>',timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v5l3 2M9 2h6"/>',grid:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/>',trophy:'<path d="M8 3h8v7a4 4 0 0 1-8 0zM8 5H4v3a4 4 0 0 0 4 4M16 5h4v3a4 4 0 0 1-4 4M12 14v6M7 21h10"/>'};
-  const games=listGames({family:"competition"});
+    const games=listGames({family:"competition"});
   appEl.innerHTML=`<main class="pearl-home arena-dashboard">
     <section class="dashboard-hero"><small>ONE ARENA. ENDLESS CHALLENGES.</small><h1>Think. Play. <em>Win.</em></h1><p>Satu arena, banyak tantangan.</p></section>
     <section class="dashboard-join"><label for="homeCode">Gabung pertandingan</label><div class="dashboard-join-row"><input id="homeCode" maxlength="6" inputmode="text" autocomplete="off" placeholder="Kode room" aria-label="Kode room"><button id="homeJoin">Masuk</button></div></section>
-    <section aria-label="Competition Arena"><div class="dashboard-heading"><h2>Competition Arena</h2><small>6 permainan</small></div><div class="dashboard-games">${games.map(g=>{const [desc,icon]=descriptions[g.id];return `<button class="dashboard-game" data-game="${g.id}" ${g.available?'':'disabled'}><span class="dashboard-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${paths[icon]}</svg></span><b>${g.name}</b><small>${desc}</small></button>`}).join("")}</div></section>
+    <section aria-label="Competition Arena"><div class="dashboard-heading"><h2>Competition Arena</h2><small>6 permainan</small></div><div class="dashboard-games">${games.map(g=>{const {desc,icon,tag}=gameIdentity(g.id);return `<button class="dashboard-game" data-game="${g.id}" ${g.available?'':'disabled'}><span class="dashboard-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></span><b>${g.name}</b><small>${desc}</small><span class="game-tag">${tag}</span></button>`}).join("")}</div></section>
     <details class="dashboard-help"><summary>Panduan bermain</summary><p>Host memilih permainan dan membuat room. Peserta memasukkan kode room dari host. Host mengunci room sebelum memulai pertandingan.</p><button id="competitionLabLink" type="button">Simulasi lokal</button></details>
     <section class="dashboard-upcoming"><small>SEGERA HADIR</small><p>Live Quiz · Game Show · Educational · Engagement</p></section>
-    <footer class="dashboard-version">V6.0.3</footer>
+    <footer class="dashboard-version">V6.0.4</footer>
   </main>`;
   for(const button of appEl.querySelectorAll("[data-game]"))button.onclick=()=>makePage(button.dataset.game);
   $("#competitionLabLink").onclick=competitionLab;
@@ -195,7 +195,7 @@ function competitionLab(){
  try{const {mountCompetitionConsole}=await import("./src/core/competition-console.js");if(root.isConnected)await mountCompetitionConsole(root,id,Array.from({length:n},(_,i)=>"Tim "+(i+1)))}catch(e){if(root.isConnected)root.textContent="Simulasi gagal: "+e.message}
  };
 }
-function makePage(game="buzzer"){selectedGame=game;if(!user)return toast("Menunggu Firebase...");appEl.innerHTML=`<div class="wrap create-competition"><section class="create-head"><button id="back" class="back-circle" aria-label="Kembali">←</button><div><b>PakKom PlayArena</b><small>${gameTitle(game)}</small></div></section><section class="create-intro"><span>IDENTITAS PERTANDINGAN</span><h1>Siapkan kompetisimu.</h1><p>Berikan nama kompetisi sebelum tim bergabung.</p></section><section class="create-form"><label class="title-field">Nama Kompetisi <em>*</em><input id="ctitle" maxlength="50" placeholder="Contoh: Math Challenge 2026" autocomplete="off"></label><div class="competition-preview"><small>PREVIEW KOMPETISI</small><div class="preview-screen"><span>PAKKOM PLAYARENA</span><h2 id="titlePreview">NAMA KOMPETISI</h2><div><b id="roundPreview">Babak 1</b><i>SIAP</i></div></div></div><div class="create-grid"><label>Nama Babak<input id="rn" value="Babak 1" maxlength="30"></label><label>Maksimal Tim<input id="max" type="number" min="2" max="50" value="5"></label></div><label>Mode Pertandingan<select id="mode"><option value="classic">Klasik</option><option value="nominus">Tanpa Minus</option><option value="elimination">Eliminasi</option><option value="final">Final Round ×2</option></select></label><div class="score-setup"><label>Jawaban Benar<input id="yes" type="number" value="10"></label><label>Jawaban Salah<input id="no" type="number" value="5"></label></div>${game==="speed-quiz"?'<label>Durasi tiap soal (detik)<input id="duration" type="number" min="5" max="120" value="20"></label>':""}
+function makePage(game="buzzer"){selectedGame=game;if(!user)return toast("Menunggu Firebase...");appEl.dataset.gameIdentity=game;appEl.innerHTML=`<div class="wrap create-competition"><section class="create-head"><button id="back" class="back-circle" aria-label="Kembali">←</button><div><b>PakKom PlayArena</b><small>${gameIdentity(game).tag} · ${gameTitle(game)}</small></div></section><section class="create-intro"><span>IDENTITAS PERTANDINGAN</span><h1>Siapkan kompetisimu.</h1><p>Berikan nama kompetisi sebelum tim bergabung.</p></section><section class="create-form"><label class="title-field">Nama Kompetisi <em>*</em><input id="ctitle" maxlength="50" placeholder="Contoh: Math Challenge 2026" autocomplete="off"></label><div class="competition-preview"><small>PREVIEW KOMPETISI</small><div class="preview-screen"><span>PAKKOM PLAYARENA</span><h2 id="titlePreview">NAMA KOMPETISI</h2><div><b id="roundPreview">Babak 1</b><i>SIAP</i></div></div></div><div class="create-grid"><label>Nama Babak<input id="rn" value="Babak 1" maxlength="30"></label><label>Maksimal Tim<input id="max" type="number" min="2" max="50" value="5"></label></div><label>Mode Pertandingan<select id="mode"><option value="classic">Klasik</option><option value="nominus">Tanpa Minus</option><option value="elimination">Eliminasi</option><option value="final">Final Round ×2</option></select></label><div class="score-setup"><label>Jawaban Benar<input id="yes" type="number" value="10"></label><label>Jawaban Salah<input id="no" type="number" value="5"></label></div>${game==="speed-quiz"?'<label>Durasi tiap soal (detik)<input id="duration" type="number" min="5" max="120" value="20"></label>':""}
 ${game==="jeopardy"?'<label>Kategori (pisahkan dengan koma)<input id="categories" value="Matematika, Sains, Umum"></label><label>Nilai soal<input id="values" value="100, 200, 300, 400"></label>':""}
 <button id="go" class="create-room-btn"><span>BUAT ROOM</span><b>→</b></button><p class="create-note">Kode room dibuat otomatis dan siap dibagikan.</p></section></div>`;const sync=()=>{$("#titlePreview").textContent=$("#ctitle").value.trim().toUpperCase()||"NAMA KOMPETISI";$("#roundPreview").textContent=$("#rn").value.trim()||"Babak 1"};if(game!=="buzzer")$("#mode").querySelector('[value=elimination]').remove();
 if(game==="elimination-quiz")$("#mode").parentElement.hidden=true;
@@ -528,6 +528,7 @@ async function results(){
 }
 function render(){
  if(!roomData)return;
+ appEl.dataset.gameIdentity=gameIdentity(roomData.game).id;
  clearTimeout(speedTimer);
  if(roomData.status==="finished"){results().catch(()=>toast("Gagal memuat hasil akhir."));return}
  if(roomData.competition){
