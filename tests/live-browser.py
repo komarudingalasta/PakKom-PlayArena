@@ -118,6 +118,7 @@ def exercise(browser, selected):
         print('Testing buzzer')
         host = client('host')
         host.click('#make')
+        host.click('[data-game=buzzer]')
         host.fill('#ctitle', 'Piala Sains')
         host.click('#go')
         code = host.inner_text('.room-title strong')
