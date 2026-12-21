@@ -327,3 +327,10 @@ button{background:#2457e6}.secondary{background:#f1f4f8!important;color:#334155!
  .pearl-home .pearl-arena{padding:10px 12px}
  .pearl-home .room-divider{margin:2px 0}
 }
+
+/* V6.0.2 identity */
+.pearl-home .pearl-version{justify-content:flex-end;padding:0!important}
+.pearl-home .start-hero{min-height:0;height:auto;padding:18px;background:linear-gradient(120deg,#fff,#e3ecff)}
+.pearl-home .start-copy{width:100%}
+.pearl-home .start-copy h1{font-size:clamp(25px,6.5vw,44px);line-height:1.15;margin:8px 0}
+.pearl-home .start-copy p{margin:6px 0 0}
