@@ -64,9 +64,18 @@ def exercise(browser):
     expect(host.locator('.dashboard-game')).to_have_count(6)
     expect(host.locator('[data-game=buzzer]')).to_be_enabled()
     responsive(host)
-    host.click('[data-game=buzzer]')
-    expect(host.locator('#ctitle')).to_be_visible()
-    host.click('#back')
+    for game, title in [('buzzer','Buzzer Battle'), ('round-robin','Round Robin'), ('throwing-question','Throwing Question'), ('speed-quiz','Speed Quiz'), ('jeopardy','Jeopardy'), ('elimination-quiz','Elimination Quiz')]:
+        host.click(f'[data-game={game}]')
+        expect(host.locator('#ctitle')).to_be_visible()
+        expect(host.locator('.create-head small')).to_have_text(title)
+        if game == 'speed-quiz':
+            expect(host.locator('#duration')).to_be_visible()
+        if game == 'jeopardy':
+            expect(host.locator('#categories')).to_be_visible()
+            expect(host.locator('#values')).to_be_visible()
+        responsive(host)
+        host.click('#back')
+        expect(host.locator('.dashboard-game:enabled')).to_have_count(6)
     assert not any('/src/games/' in url for url in scripts)
     host.click('.dashboard-help summary')
     host.click('#competitionLabLink')
