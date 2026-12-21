@@ -1,8 +1,8 @@
 # V6.0 Competition Suite release gate
 Status: candidate audit; NOT READY until remaining gates are verified.
 Baseline production Git: 56110913d8fa2016a6a974971a848139a3dbf894.
-Candidate tested: cc4e705b5bccc125016db0ede2f729a0d2834fa5.
-Evidence: https://github.com/komarudingalasta/PakKom-PlayArena/actions/runs/50678401913 (six jobs successful).
+Candidate tested: 0150d95d0e354bd02c26faf8f0c0c0d670c12a46.
+Evidence: https://github.com/komarudingalasta/PakKom-PlayArena/actions/runs/50734696313 (successful).
  
 ## Release notes
 Six competition modes: Buzzer Battle, Round Robin, Throwing Question, Speed Quiz, Jeopardy, Elimination Quiz. Electric Pearl branding, host controls, player and projector projections, finalization and leaderboard, PWA update and reconnect tests. See docs/RULES-V6.md for database contract and limitations.
@@ -16,10 +16,13 @@ Six competition modes: Buzzer Battle, Round Robin, Throwing Question, Speed Quiz
 - [ ] Verify actual Firebase Console project identity and export active rules and data securely outside Git.
 - [ ] Record exact candidate rules hash and confirm generated rules consistency.
 - [ ] Confirm backup branches and compatible app/rules pair.
-- [ ] Prepare PR; obtain explicit owner approval before merge, rules publication or deployment.
+- [x] Draft PR #2 prepared; owner approval still required before merge, rules publication or deployment.
 
 ## Host and participant quick guide
 Host creates a room, selects competition mode, shares room code, admits participants and locks room before starting. Use game-specific controls to open, judge, advance and finish; Speed Quiz requires settlement before finish. Elimination ends with the last remaining team. Participants join with room code and name; submit answers when the mode permits. Host opens projector for shared scoreboard. Refresh should recover the same session; verify this before use in a real event.
+
+## Production migration decision
+Owner chose existing Firebase project pakkom-quizbuzz; separate preview is optional and not a release prerequisite. Do not use the preview builder for production. Physical device smoke tests must be completed during an approved maintenance window after compatible rules and app deployment, before reopening access. Active rules and data backup remain mandatory before deployment.
 
 ## Deployment checklist
 Follow docs/RULES-V6.md and FIREBASE_SETUP.md. No active matches; approved maintenance window; export active rules and data; verify project ID pakkom-quizbuzz. Publish approved generated database rules and compatible application in coordinated order. Verify Pages deployed SHA and cache update, then smoke-test all six modes, two participants and projector, scoring, finalization and reconnect. Reopen access only after verification. No paid services or data deletion.
