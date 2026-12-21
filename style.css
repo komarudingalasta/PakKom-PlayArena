@@ -369,3 +369,14 @@ button{background:#2457e6}.secondary{background:#f1f4f8!important;color:#334155!
 #app[data-game-identity] .pearl-live-ranking li[aria-current="true"]::before{background:var(--game-accent)}
 #app[data-game-identity] .podium .pod.p1{border-color:var(--game-accent)!important;box-shadow:0 0 0 3px var(--game-soft)!important}
 #app[data-game-identity] .podium .pod b{color:var(--game-accent)}
+
+/* Game-specific gameplay markers */
+.game-active-turn,.game-survival-count{display:block;padding:14px;border-radius:12px;background:var(--game-dark,#142a53);color:white!important;text-align:center;overflow-wrap:anywhere}
+.game-survival-count{font-size:clamp(20px,4vw,38px);font-variant-numeric:tabular-nums}
+.game-turn-order{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.game-turn-order span{flex:1 1 90px;min-width:0;padding:10px;border-radius:10px;background:var(--game-soft,#e3ecff);color:var(--game-dark,#142a53);text-align:center;overflow-wrap:anywhere}
+.game-turn-order span[aria-current=true]{background:var(--game-accent,#245be8);color:white;font-weight:800}
+#app[data-game-identity="throwing-question"] .pearl-attempted{border-inline-start:4px solid var(--game-accent);padding:12px;background:var(--game-soft);border-radius:8px}
+#app[data-game-identity="speed-quiz"] .pearl-timer{font-size:clamp(36px,9vw,90px);font-weight:800}
+#app[data-game-identity="jeopardy"] .pearl-board>*{min-height:64px;border:1px solid var(--game-accent);font-variant-numeric:tabular-nums}
+#app[data-game-identity="elimination-quiz"] .pearl-eliminated{padding:12px;background:var(--game-soft);border-radius:8px}
