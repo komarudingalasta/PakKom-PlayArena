@@ -38,7 +38,7 @@ export function renderHostControls(root, record, {names={}, dispatch, onProjecto
   }
   const select = actions.includes("select")
     ? (label,cell) => button(label,"select",{id:cell.id, cellId:cell.id}) : null;
-  showGameDetails(root, s, {names,select});
+  showGameDetails(root, s, {names,select,game:id});
   for (const type of actions) {
     if (type === "select") continue;
     if (type === "judge") {
