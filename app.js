@@ -161,7 +161,7 @@ async function route(){
 function home(){
   disconnectRoom(); clearToast(); role=null; room=null; teamId=null; roomData=null;
   appEl.innerHTML=`<main class="start-console pearl-home">
-    <header class="pearl-brand"><b style="display:flex;align-items:center;gap:8px"><img src="./assets/playarena.svg" alt="" width="36" height="36">PlayArena</b><small>PAKKOM · V6.0 DEV</small></header>
+    <header class="pearl-brand"><b style="display:flex;align-items:center;gap:8px"><img src="./assets/playarena.svg" alt="" width="36" height="36">PlayArena</b><small>PAKKOM · V6.0.1</small></header>
     <section class="start-hero">
       <div class="start-copy">
         <small class="pearl-kicker">THE GAME IS ON</small><h1>Think.<br><span>Play.</span><br><em>Win.</em></h1>
@@ -173,7 +173,7 @@ function home(){
         <i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i>
       </div>
     </section>
-    <section class="pearl-arenas" aria-label="Arena permainan"><h2>Pilih arena</h2><div class="pearl-track"><div class="pearl-arena active" id="competitionArena" role="button" tabindex="0"><b>Competition</b><small>Buzzer Battle tersedia</small></div><div class="pearl-arena"><b>Live Quiz</b><small>Segera hadir</small></div><div class="pearl-arena"><b>Game Show</b><small>Segera hadir</small></div><div class="pearl-arena"><b>Educational</b><small>Segera hadir</small></div><div class="pearl-arena"><b>Engagement</b><small>Segera hadir</small></div></div></section>
+    <section class="pearl-arenas" aria-label="Arena permainan"><h2>Pilih arena</h2><div class="pearl-track"><div class="pearl-arena active" id="competitionArena" role="button" tabindex="0"><b>Competition</b><small>6 permainan tersedia</small></div><div class="pearl-arena"><b>Live Quiz</b><small>Segera hadir</small></div><div class="pearl-arena"><b>Game Show</b><small>Segera hadir</small></div><div class="pearl-arena"><b>Educational</b><small>Segera hadir</small></div><div class="pearl-arena"><b>Engagement</b><small>Segera hadir</small></div></div></section>
     <button id="make" class="host-cta">
       <span class="host-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v3a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v1a4 4 0 0 0 4 4M16 6h3v1a4 4 0 0 1-4 4M12 11v4M9 19h6M10 15h4"/><path d="M19 15v6M16 18h6"/></svg></span>
       <span class="host-text"><b>Buat Kompetisi</b><small>Buat room sebagai host<br>dan kendalikan pertandingan.</small></span>
