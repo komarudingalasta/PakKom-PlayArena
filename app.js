@@ -161,16 +161,11 @@ async function route(){
 function home(){
   disconnectRoom(); clearToast(); role=null; room=null; teamId=null; roomData=null;
   appEl.innerHTML=`<main class="start-console pearl-home">
-    <header class="pearl-brand"><b style="display:flex;align-items:center;gap:8px"><img src="./assets/playarena.svg" alt="" width="36" height="36">PlayArena</b><small>PAKKOM · V6.0.1</small></header>
+    <div class="pearl-brand pearl-version"><small>V6.0.2</small></div>
     <section class="start-hero">
       <div class="start-copy">
-        <small class="pearl-kicker">THE GAME IS ON</small><h1>Think.<br><span>Play.</span><br><em>Win.</em></h1>
+        <small class="pearl-kicker">THE GAME IS ON</small><h1>Think. <span>Play.</span> <em>Win.</em></h1>
         <p>Satu arena, banyak tantangan.</p>
-      </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="pearl-bolt">ϟ</div>
-        <div class="buzzer"><div class="buzz-top"></div><div class="buzz-ring"></div><div class="buzz-base"></div></div>
-        <i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i>
       </div>
     </section>
     <section class="pearl-arenas" aria-label="Arena permainan"><h2>Pilih arena</h2><div class="pearl-track"><div class="pearl-arena active" id="competitionArena" role="button" tabindex="0"><b>Competition</b><small>6 permainan tersedia</small></div><div class="pearl-arena"><b>Live Quiz</b><small>Segera hadir</small></div><div class="pearl-arena"><b>Game Show</b><small>Segera hadir</small></div><div class="pearl-arena"><b>Educational</b><small>Segera hadir</small></div><div class="pearl-arena"><b>Engagement</b><small>Segera hadir</small></div></div></section>
@@ -186,7 +181,7 @@ function home(){
     </section>
     <section class="home-tagline"><span class="tag-bell" aria-hidden="true"><i></i></span><div><b>Bel cerdas cermat.</b><small>Siapa cepat, dia menjawab.</small></div></section>
   </main>`;
-  $("#make").onclick=()=>makePage("buzzer");
+  $("#make").onclick=competitionPage;
   $("#competitionArena").onclick=competitionPage;
   $("#competitionArena").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();competitionPage()}};
   const goJoin=()=>{room=$("#homeCode").value.trim().toUpperCase();checkRoom(false)};
