@@ -1,3 +1,13 @@
+# V6.0.4 Game Identity & Immersive Experience release gate
+- [x] Code candidate 71bd2ff715e3a01a18990a134f0c481b91437e96 passed https://github.com/komarudingalasta/PakKom-PlayArena/actions/runs/50932278746.
+- [x] Production baseline db7607fb5ae3d18e410b24382800c20e9758bab9 backed up as backup/v6.0.3-db7607f.
+- [x] No database rules changes; candidate rules blob c6198935e8355f5e7bb0461cba5640e19e77ab4e.
+- [ ] Final head CI and review.
+- [ ] Owner approval before merge; confirm no active matches.
+- [ ] Verify Pages deployment and physical iPhone/Android smoke tests across six modes, host/player/projector, reconnect and results.
+- No Firebase rules publication or database migration required. Rollback app to verified V6.0.3 backup if needed; preserve data.
+
+## Historical V6.0 migration gate (archived)
 # V6.0 Competition Suite release gate
 Status: candidate audit; NOT READY until remaining gates are verified.
 Baseline production Git: 56110913d8fa2016a6a974971a848139a3dbf894.
