@@ -8,17 +8,36 @@ export function phaseLabel(state) {
 }
 
 // Only the host supplies a select handler. Player and projector boards contain no controls.
-export function showGameDetails(section, state, {names, team, select} = {}) {
+export function showGameDetails(section, state, {names, team, select, game} = {}) {
   const name = id => teamLabel(names, id);
   const active = state.activeTeam ?? state.teams?.[state.index];
   if (active && state.phase !== "evaluated") {
-    section.append(element("h3", active === team ? "Giliran Anda" : "Giliran "+name(active)));
+    section.append(element("h3", active === team ? "Giliran Anda" : "Giliran "+name(active), "game-active-turn"));
+    if (state.teams?.length) {
+      const order = element("div", "", "game-turn-order");
+      order.setAttribute("aria-label", "Urutan giliran");
+      for (const id of state.teams) {
+        const item = element("span", name(id)+(id===active ? " · Aktif" : ""));
+        if(id===active) item.setAttribute("aria-current","true");
+        order.append(item);
+      }
+      section.append(order);
+    }
+  }
+  if (game === "throwing-question" && state.phase === "open" && active && state.attempted?.length) {
+    const transfer = element("div", "", "game-transfer");
+    transfer.setAttribute("aria-label", "Soal dialihkan");
+    transfer.append(element("span", name(state.attempted.at(-1))+" · Sebelumnya"),
+      element("span", "→", "game-transfer-arrow"),
+      element("strong", name(active)+" · Penerima"));
+    section.append(transfer);
   }
   if (state.attempted?.length) {
     section.append(element("p", "Sudah menjawab: "+state.attempted.map(name).join(" · "), "pearl-attempted"));
   }
   if (state.remaining) {
     if (team) section.append(element("h3", state.remaining.includes(team) ? "Anda masih bertahan" : "Anda sudah tereliminasi"));
+    section.append(element("strong", state.remaining.length+" / "+(state.remaining.length+state.eliminated.length)+" tim bertahan", "game-survival-count"));
     section.append(element("p", "Bertahan ("+state.remaining.length+"): "+state.remaining.map(name).join(" · "), "pearl-status-list"));
     if (state.eliminated.length) {
       section.append(element("p", "Tereliminasi: "+state.eliminated.map(name).join(" · "), "pearl-eliminated"));
@@ -56,7 +75,7 @@ export function renderCompetitionDisplay(root, record, {team=null, names={}, pro
   section.setAttribute("aria-label", "Papan pertandingan");
   section.append(element("p", title || "COMPETITION ARENA", "pearl-arena-label"),
     element("h2", gameLabel(game)), phaseLabel(view));
-  showGameDetails(section, view, {names,team});
+  showGameDetails(section, view, {names,team,game});
   if (team && Object.hasOwn(scores, team)) section.append(element("p", "Skor Anda: "+scores[team], "pearl-own-score"));
   if (game !== "elimination-quiz") {
     section.append(element("h3", "Klasemen sementara", "pearl-ranking-title"), rankingList(standings(scores), names, team));

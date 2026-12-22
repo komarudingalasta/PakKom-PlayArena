@@ -1,7 +1,7 @@
 name: PlayArena Quality Gate
 on:
   push:
-    branches: ['v5.9-modular-foundation', 'v6.0-competition-suite', 'v6.0.1-production-polish', 'v6.0.2-visual-identity', 'v6.0.3-arena-dashboard', 'main']
+    branches: ['v5.9-modular-foundation', 'v6.0-competition-suite', 'v6.0.1-production-polish', 'v6.0.2-visual-identity', 'v6.0.3-arena-dashboard', 'v6.0.4-game-identity', 'main']
   pull_request:
     branches: [main]
   workflow_dispatch:

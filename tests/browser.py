@@ -56,18 +56,22 @@ def exercise(browser):
         host.set_viewport_size({'width': width, 'height': 800})
         expect(host.locator('#homeJoin')).to_be_visible()
         fit(host)
-        expect(host.locator('.dashboard-version')).to_have_text('V6.0.3')
+        expect(host.locator('.dashboard-version')).to_have_text('V6.0.4')
         expect(host.locator('.dashboard-game:enabled')).to_have_count(6)
         expect(host.locator('.dashboard-hero h1')).to_have_text('Think. Play. Win.')
         assert host.locator('#homeJoin').bounding_box()['y'] < host.locator('.dashboard-games').bounding_box()['y']
         assert host.evaluate("getComputedStyle(document.querySelector('.pearl-home')).backgroundColor") == 'rgb(244, 247, 252)'
     expect(host.locator('.dashboard-game')).to_have_count(6)
     expect(host.locator('[data-game=buzzer]')).to_be_enabled()
+    assert len(set(host.locator('.dashboard-game').evaluate_all("(cards) => cards.map(c => getComputedStyle(c).getPropertyValue('--game-accent').trim())"))) == 6
+    assert len(set(host.locator('.dashboard-game .game-tag').all_text_contents())) == 6
+    assert len(set(host.locator('.dashboard-game svg').evaluate_all("(icons) => icons.map(i => i.innerHTML)"))) == 6
     responsive(host)
     for game, title in [('buzzer','Buzzer Battle'), ('round-robin','Round Robin'), ('throwing-question','Throwing Question'), ('speed-quiz','Speed Quiz'), ('jeopardy','Jeopardy'), ('elimination-quiz','Elimination Quiz')]:
         host.click(f'[data-game={game}]')
         expect(host.locator('#ctitle')).to_be_visible()
-        expect(host.locator('.create-head small')).to_have_text(title)
+        expect(host.locator('.create-head small')).to_contain_text(title)
+        expect(host.locator('#app')).to_have_attribute('data-game-identity', game)
         if game == 'speed-quiz':
             expect(host.locator('#duration')).to_be_visible()
         if game == 'jeopardy':
@@ -76,6 +80,7 @@ def exercise(browser):
         responsive(host)
         host.click('#back')
         expect(host.locator('.dashboard-game:enabled')).to_have_count(6)
+        assert host.locator('#app').get_attribute('data-game-identity') is None
     assert not any('/src/games/' in url for url in scripts)
     host.click('.dashboard-help summary')
     host.click('#competitionLabLink')
