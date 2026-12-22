@@ -63,6 +63,9 @@ def exercise(browser):
         assert host.evaluate("getComputedStyle(document.querySelector('.pearl-home')).backgroundColor") == 'rgb(244, 247, 252)'
     expect(host.locator('.dashboard-game')).to_have_count(6)
     expect(host.locator('[data-game=buzzer]')).to_be_enabled()
+    assert len(set(host.locator('.dashboard-game').evaluate_all("(cards) => cards.map(c => getComputedStyle(c).getPropertyValue('--game-accent').trim())"))) == 6
+    assert len(set(host.locator('.dashboard-game .game-tag').all_text_contents())) == 6
+    assert len(set(host.locator('.dashboard-game svg').evaluate_all("(icons) => icons.map(i => i.innerHTML)"))) == 6
     responsive(host)
     for game, title in [('buzzer','Buzzer Battle'), ('round-robin','Round Robin'), ('throwing-question','Throwing Question'), ('speed-quiz','Speed Quiz'), ('jeopardy','Jeopardy'), ('elimination-quiz','Elimination Quiz')]:
         host.click(f'[data-game={game}]')
