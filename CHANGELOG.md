@@ -1,5 +1,12 @@
 # Changelog
 
+## V6.0.4 Game Identity & Immersive Experience — candidate
+- Distinct icons, accent colors and identity tags for all six competition modes.
+- Game-specific create and live display themes, active turn, transfer and survival indicators, timer and category board styling.
+- Buzzer bell icon on player and projector displays.
+- Automated dashboard identity regression; candidate 71bd2ff passed CI run 50932278746.
+- No database rules or game engine changes. Physical device smoke test and production approval pending.
+
 ## V6.0.1 Production Polish — unreleased
 - Correct production version and six-game availability labels.
 - Compact mobile homepage and hide arena scrollbar while retaining horizontal scrolling.
