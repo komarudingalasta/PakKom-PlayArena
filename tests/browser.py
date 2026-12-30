@@ -56,7 +56,7 @@ def exercise(browser):
         host.set_viewport_size({'width': width, 'height': 800})
         expect(host.locator('#homeJoin')).to_be_visible()
         fit(host)
-        expect(host.locator('.dashboard-version')).to_have_text('V6.0.4')
+        expect(host.locator('.dashboard-version')).to_have_text('V6.0.5')
         expect(host.locator('.dashboard-game:enabled')).to_have_count(6)
         expect(host.locator('.dashboard-hero h1')).to_have_text('Think. Play. Win.')
         assert host.locator('#homeJoin').bounding_box()['y'] < host.locator('.dashboard-games').bounding_box()['y']
@@ -67,20 +67,65 @@ def exercise(browser):
     assert len(set(host.locator('.dashboard-game .game-tag').all_text_contents())) == 6
     assert len(set(host.locator('.dashboard-game svg').evaluate_all("(icons) => icons.map(i => i.innerHTML)"))) == 6
     responsive(host)
+    setup_icons = set()
     for game, title in [('buzzer','Buzzer Battle'), ('round-robin','Round Robin'), ('throwing-question','Throwing Question'), ('speed-quiz','Speed Quiz'), ('jeopardy','Jeopardy'), ('elimination-quiz','Elimination Quiz')]:
         host.click(f'[data-game={game}]')
         expect(host.locator('#ctitle')).to_be_visible()
-        expect(host.locator('.create-head small')).to_contain_text(title)
+        expect(host.locator('#gameSetupTitle')).to_have_text(title)
         expect(host.locator('#app')).to_have_attribute('data-game-identity', game)
+        setup_icons.add(host.locator('.setup-game-icon svg').inner_html())
+        expect(host.locator('#ctitle')).to_have_attribute('required', '')
+        expect(host.locator('.title-field em')).to_have_text('*')
+        expect(host.locator('.competition-preview')).not_to_have_attribute('open', '')
+        expect(host.locator('#titlePreview')).not_to_be_visible()
+        if game == 'elimination-quiz':
+            expect(host.locator('#mode')).not_to_be_visible()
+        else:
+            expect(host.locator('#mode')).to_be_visible()
+            assert host.locator('#mode option').count() == (4 if game == 'buzzer' else 3)
+            host.select_option('#mode', 'nominus')
+            expect(host.locator('#mode')).to_have_value('nominus')
+            host.select_option('#mode', 'classic')
+        if game in ('jeopardy', 'elimination-quiz'):
+            expect(host.locator('#yes, #no')).to_have_count(0)
+        else:
+            expect(host.locator('#yes')).to_have_value('10')
+            expect(host.locator('#no')).to_have_value('5')
         if game == 'speed-quiz':
             expect(host.locator('#duration')).to_be_visible()
+            expect(host.locator('#duration')).to_have_value('20')
         if game == 'jeopardy':
             expect(host.locator('#categories')).to_be_visible()
             expect(host.locator('#values')).to_be_visible()
         responsive(host)
+        host.set_viewport_size({'width':390,'height':844})
+        host.evaluate('window.scrollTo(0,0)')
+        assert host.locator('#go').bounding_box()['y'] + host.locator('#go').bounding_box()['height'] <= 844, game
+        assert host.locator('#ctitle').bounding_box()['height'] >= 44
+        host.click('#go')
+        expect(host.locator('#toast')).to_contain_text('Nama kompetisi wajib diisi')
+        expect(host.locator('#ctitle')).to_be_focused()
+        expect(host.locator('#ctitle')).to_have_attribute('aria-invalid', 'true')
+        host.fill('#ctitle', 'Kompetisi ' + 'X' * 39)
+        host.fill('#rn', 'Babak ' + 'X' * 24)
+        expect(host.locator('#ctitle')).not_to_have_attribute('aria-invalid', 'true')
+        host.locator('.competition-preview summary').press('Enter')
+        expect(host.locator('#titlePreview')).to_be_visible()
+        expect(host.locator('#titlePreview')).to_have_text('KOMPETISI ' + 'X' * 39)
+        expect(host.locator('#roundPreview')).to_have_text('Babak ' + 'X' * 24)
+        responsive(host)
+        host.locator('.competition-preview summary').press('Enter')
+        expect(host.locator('#titlePreview')).not_to_be_visible()
+        for width,height in [(320,568),(360,640),(430,932),(768,1024),(1280,720)]:
+            host.set_viewport_size({'width':width,'height':height})
+            fit(host)
+            expect(host.locator('#gameSetupTitle')).to_be_visible()
+            expect(host.locator('#go')).to_be_visible()
+        print('PASS compact setup', game, 'across responsive viewports')
         host.click('#back')
         expect(host.locator('.dashboard-game:enabled')).to_have_count(6)
         assert host.locator('#app').get_attribute('data-game-identity') is None
+    assert len(setup_icons) == 6
     assert not any('/src/games/' in url for url in scripts)
     host.click('.dashboard-help summary')
     host.click('#competitionLabLink')
