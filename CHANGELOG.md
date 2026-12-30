@@ -1,5 +1,11 @@
 # Changelog
 
+## V6.0.5 Compact Game Setup Experience — candidate
+- Game name and individual icon lead a compact, themed setup header.
+- Mobile-first paired fields, visible required marker, native dropdown with clear indicator, and preview collapsed by default.
+- Preserve existing room options, validation and creation flow; no Firebase Rules or game engine changes.
+- Responsive setup regression for all six games; production approval pending.
+
 ## V6.0.4 Game Identity & Immersive Experience — candidate
 - Distinct icons, accent colors and identity tags for all six competition modes.
 - Game-specific create and live display themes, active turn, transfer and survival indicators, timer and category board styling.

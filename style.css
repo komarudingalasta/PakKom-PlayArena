@@ -388,3 +388,39 @@ button{background:#2457e6}.secondary{background:#f1f4f8!important;color:#334155!
 .game-transfer{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:12px;background:var(--game-soft,#f0e5ff);border-radius:12px;color:var(--game-dark,#28183f);text-align:center;overflow-wrap:anywhere}
 .game-transfer strong{background:var(--game-dark,#28183f);color:white;padding:10px;border-radius:8px;min-width:0}
 .game-transfer-arrow{font-size:24px;font-weight:800}
+
+/* V6.0.5 — compact game setup (isolated from live arenas). */
+#app .compact-setup{width:100%;min-width:0;max-width:620px!important;padding:8px 14px 16px!important;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+#app .compact-setup .create-head{min-width:0;display:grid;grid-template-columns:44px 46px minmax(0,1fr);gap:10px;align-items:center;padding:12px;border:0;border-radius:16px;background:var(--game-dark,#142a53);color:white}
+.compact-setup .create-head .back-circle{display:grid;place-items:center;width:44px;height:44px;padding:0;background:#ffffff18;color:white;border:1px solid #ffffff30;box-shadow:none}
+.compact-setup .setup-game-icon{width:46px;height:46px;border-radius:12px;background:var(--game-soft,#e3ecff);color:var(--game-accent,#245be8)}
+.compact-setup .setup-game-icon svg{width:27px;height:27px}
+.compact-setup .create-head>div{min-width:0}
+.compact-setup .create-head h1{margin:0;color:white;font-size:clamp(20px,5.7vw,30px);font-weight:850;line-height:1.12;letter-spacing:-.025em;overflow-wrap:anywhere}
+.compact-setup .create-head small{margin:4px 0 0;color:#e4eaf5;font-size:12px;font-weight:500;letter-spacing:0;line-height:1.25}
+.compact-setup .create-form{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+.compact-setup .create-form label{display:flex;flex-direction:column;gap:4px;min-width:0;color:#142a53;font-size:13px;font-weight:700;line-height:1.25}
+.compact-setup .create-form label[hidden]{display:none!important}
+.compact-setup .create-form em{display:inline;color:#b8323b;font-style:normal}
+.compact-setup .create-form :is(input,select){box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:44px;min-height:44px;margin:0;padding:0 11px;border:1px solid #b9c7dc;border-radius:10px;background:#fff;color:#142a53;font:500 16px/1.25 system-ui,sans-serif;box-shadow:none;color-scheme:light}
+.compact-setup .create-form .title-field input{min-height:44px!important;border-width:1px!important}
+.compact-setup .create-form select{appearance:none;-webkit-appearance:none;padding-inline-end:36px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23142a53' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 18px 18px}
+.compact-setup .create-form :is(input,select):focus{border-color:var(--game-accent,#245be8);box-shadow:0 0 0 2px var(--game-soft,#e3ecff)}
+.compact-setup .create-form input[aria-invalid=true]{border-color:#b8323b!important;box-shadow:0 0 0 2px #fde5e5}
+.compact-setup :is(button,summary):focus-visible{outline:3px solid var(--game-accent,#245be8);outline-offset:2px}
+.compact-setup .create-grid,.compact-setup .score-setup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
+.compact-setup .score-setup label{padding:0;background:none;border-radius:0}
+.compact-setup .score-setup label:first-child{color:#087457}
+.compact-setup .score-setup label:last-child{color:#b8323b}
+.compact-setup .competition-preview{margin:0;padding:0 11px;border:1px solid #b9c7dc;border-radius:10px;background:white;min-width:0}
+.compact-setup .competition-preview summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;font-size:13px;font-weight:700;color:#142a53;list-style:none}
+.compact-setup .competition-preview summary::-webkit-details-marker{display:none}
+.compact-setup .competition-preview summary::after{content:"";width:8px;height:8px;margin-right:5px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);flex:none}
+.compact-setup .competition-preview[open] summary::after{transform:rotate(225deg)}
+.compact-setup .preview-screen{margin:0 0 10px;padding:14px;border-radius:12px;min-width:0;overflow-wrap:anywhere}
+.compact-setup .preview-screen h2{margin:7px 0 10px;font-size:20px;overflow-wrap:anywhere}
+.compact-setup .preview-screen div{flex-wrap:wrap}
+.compact-setup .preview-screen b{min-width:0;overflow-wrap:anywhere}
+#app .compact-setup .create-room-btn{min-height:48px;margin:0;padding:0 12px 0 16px;border-radius:12px;font-size:15px;box-shadow:none}
+.compact-setup .create-room-btn b{height:32px;width:32px;background:#ffffff26}
+@media(max-width:360px){#app .compact-setup{padding-inline:10px!important;gap:10px}#app .compact-setup .create-head{gap:8px;padding:10px;grid-template-columns:44px 42px minmax(0,1fr)}.compact-setup .setup-game-icon{width:42px;height:42px}.compact-setup .create-form{gap:8px}.compact-setup .create-grid,.compact-setup .score-setup{gap:8px}}

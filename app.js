@@ -169,7 +169,7 @@ function home(){
     <section aria-label="Competition Arena"><div class="dashboard-heading"><h2>Competition Arena</h2><small>6 permainan</small></div><div class="dashboard-games">${games.map(g=>{const {desc,icon,tag}=gameIdentity(g.id);return `<button class="dashboard-game" data-game="${g.id}" ${g.available?'':'disabled'}><span class="dashboard-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></span><b>${g.name}</b><small>${desc}</small><span class="game-tag">${tag}</span></button>`}).join("")}</div></section>
     <details class="dashboard-help"><summary>Panduan bermain</summary><p>Host memilih permainan dan membuat room. Peserta memasukkan kode room dari host. Host mengunci room sebelum memulai pertandingan.</p><button id="competitionLabLink" type="button">Simulasi lokal</button></details>
     <section class="dashboard-upcoming"><small>SEGERA HADIR</small><p>Live Quiz · Game Show · Educational · Engagement</p></section>
-    <footer class="dashboard-version">V6.0.4</footer>
+    <footer class="dashboard-version">V6.0.5</footer>
   </main>`;
   for(const button of appEl.querySelectorAll("[data-game]"))button.onclick=()=>makePage(button.dataset.game);
   $("#competitionLabLink").onclick=competitionLab;
@@ -195,12 +195,49 @@ function competitionLab(){
  try{const {mountCompetitionConsole}=await import("./src/core/competition-console.js");if(root.isConnected)await mountCompetitionConsole(root,id,Array.from({length:n},(_,i)=>"Tim "+(i+1)))}catch(e){if(root.isConnected)root.textContent="Simulasi gagal: "+e.message}
  };
 }
-function makePage(game="buzzer"){selectedGame=game;if(!user)return toast("Menunggu Firebase...");appEl.dataset.gameIdentity=game;appEl.innerHTML=`<div class="wrap create-competition"><section class="create-head"><button id="back" class="back-circle" aria-label="Kembali">←</button><div><b>PakKom PlayArena</b><small>${gameIdentity(game).tag} · ${gameTitle(game)}</small></div></section><section class="create-intro"><span>IDENTITAS PERTANDINGAN</span><h1>Siapkan kompetisimu.</h1><p>Berikan nama kompetisi sebelum tim bergabung.</p></section><section class="create-form"><label class="title-field">Nama Kompetisi <em>*</em><input id="ctitle" maxlength="50" placeholder="Contoh: Math Challenge 2026" autocomplete="off"></label><div class="competition-preview"><small>PREVIEW KOMPETISI</small><div class="preview-screen"><span>PAKKOM PLAYARENA</span><h2 id="titlePreview">NAMA KOMPETISI</h2><div><b id="roundPreview">Babak 1</b><i>SIAP</i></div></div></div><div class="create-grid"><label>Nama Babak<input id="rn" value="Babak 1" maxlength="30"></label><label>Maksimal Tim<input id="max" type="number" min="2" max="50" value="5"></label></div><label>Mode Pertandingan<select id="mode"><option value="classic">Klasik</option><option value="nominus">Tanpa Minus</option><option value="elimination">Eliminasi</option><option value="final">Final Round ×2</option></select></label><div class="score-setup"><label>Jawaban Benar<input id="yes" type="number" value="10"></label><label>Jawaban Salah<input id="no" type="number" value="5"></label></div>${game==="speed-quiz"?'<label>Durasi tiap soal (detik)<input id="duration" type="number" min="5" max="120" value="20"></label>':""}
-${game==="jeopardy"?'<label>Kategori (pisahkan dengan koma)<input id="categories" value="Matematika, Sains, Umum"></label><label>Nilai soal<input id="values" value="100, 200, 300, 400"></label>':""}
-<button id="go" class="create-room-btn"><span>BUAT ROOM</span><b>→</b></button><p class="create-note">Kode room dibuat otomatis dan siap dibagikan.</p></section></div>`;const sync=()=>{$("#titlePreview").textContent=$("#ctitle").value.trim().toUpperCase()||"NAMA KOMPETISI";$("#roundPreview").textContent=$("#rn").value.trim()||"Babak 1"};if(game!=="buzzer")$("#mode").querySelector('[value=elimination]').remove();
-if(game==="elimination-quiz")$("#mode").parentElement.hidden=true;
-if(["jeopardy","elimination-quiz"].includes(game))$(".score-setup").remove();
-$("#ctitle").oninput=sync;$("#rn").oninput=sync;$("#go").onclick=createRoom;$("#back").onclick=home}
+function makePage(game="buzzer"){
+  selectedGame=game;
+  if(!user)return toast("Menunggu Firebase...");
+  clearToast();
+  appEl.dataset.gameIdentity=game;
+  const {icon,desc}=gameIdentity(game);
+  const title=gameTitle(game);
+  appEl.innerHTML=`<div class="wrap create-competition compact-setup">
+    <section class="create-head" aria-labelledby="gameSetupTitle">
+      <button id="back" type="button" class="back-circle" aria-label="Kembali">←</button>
+      <span class="setup-game-icon dashboard-icon"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg></span>
+      <div><h1 id="gameSetupTitle">${title}</h1><small>${desc}</small></div>
+    </section>
+    <form class="create-form" novalidate>
+      <label class="title-field"><span>Nama Kompetisi <em aria-hidden="true">*</em></span><input id="ctitle" required maxlength="50" placeholder="Contoh: Math Challenge" autocomplete="off"></label>
+      <div class="create-grid">
+        <label>Nama Babak<input id="rn" value="Babak 1" maxlength="30"></label>
+        <label>Maksimal Tim<input id="max" type="number" min="2" max="50" value="5"></label>
+      </div>
+      <label ${game==="elimination-quiz"?"hidden":""}>Mode Pertandingan<select id="mode"><option value="classic">Klasik</option><option value="nominus">Tanpa Minus</option>${game==="buzzer"?'<option value="elimination">Eliminasi</option>':""}<option value="final">Final Round ×2</option></select></label>
+      ${["jeopardy","elimination-quiz"].includes(game)?"":'<div class="score-setup"><label>Jawaban Benar<input id="yes" type="number" min="0" max="100000" value="10"></label><label>Jawaban Salah<input id="no" type="number" min="0" max="100000" value="5"></label></div>'}
+      ${game==="speed-quiz"?'<label>Durasi tiap soal (detik)<input id="duration" type="number" min="5" max="120" value="20"></label>':""}
+      ${game==="jeopardy"?'<label>Kategori (pisahkan dengan koma)<input id="categories" value="Matematika, Sains, Umum"></label><label>Nilai soal (pisahkan dengan koma)<input id="values" value="100, 200, 300, 400"></label>':""}
+      <details class="competition-preview"><summary>Preview kompetisi</summary><div class="preview-screen"><span>${title}</span><h2 id="titlePreview">NAMA KOMPETISI</h2><div><b id="roundPreview">Babak 1</b><i>SIAP</i></div></div></details>
+      <button id="go" type="submit" class="create-room-btn"><span>BUAT ROOM</span><b aria-hidden="true">→</b></button>
+    </form>
+  </div>`;
+  const sync=()=>{
+    $("#titlePreview").textContent=$("#ctitle").value.trim().toUpperCase()||"NAMA KOMPETISI";
+    $("#roundPreview").textContent=$("#rn").value.trim()||"Babak 1";
+    if($("#ctitle").value.trim())$("#ctitle").removeAttribute("aria-invalid");
+  };
+  $("#ctitle").oninput=sync;
+  $("#rn").oninput=sync;
+  $(".create-form").onsubmit=e=>{
+    e.preventDefault();
+    if($("#go").disabled)return;
+    if(!$("#ctitle").value.trim())$("#ctitle").setAttribute("aria-invalid","true");
+    createRoom();
+  };
+  $("#back").onclick=home;
+  window.scrollTo(0,0);
+}
 async function createRoom(){
   if(!user){ toast("Autentikasi belum siap. Tunggu sebentar lalu coba lagi."); net(connected?"● ONLINE":"● MENGHUBUNGKAN..."); return; }
   const btn=$("#go");
